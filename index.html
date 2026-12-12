@@ -336,6 +336,7 @@ table.clean tr:hover td { background: #fafbfa; }
         <span class="status-chip"><span class="dot"></span><span id="liveBadgeText">运行就绪</span></span>
         <nav class="nav-pills">
           <button class="active" data-tab="overview" onclick="switchTab('overview')">控制台总览</button>
+          <button data-tab="pilot20" onclick="switchTab('pilot20')">IB 2.0 样板20</button>
           <button data-tab="seeds" onclick="switchTab('seeds')">双层筛种看例子</button>
           <button data-tab="pipeline" onclick="switchTab('pipeline')">自动化管线</button>
           <button data-tab="matrix" onclick="switchTab('matrix')">6×9 热力矩阵</button>
@@ -405,6 +406,22 @@ table.clean tr:hover td { background: #fafbfa; }
         </div>
         <div class="table-wrap" id="poolTable"></div>
       </div>
+    </section>
+
+    <!-- TAB 1.2: INTERNALBENCH 2.0 x CTB PILOT 20 SHOWCASE -->
+    <section id="tab-pilot20" class="hidden">
+      <div class="summary-strip" id="pilotSummaryStrip"></div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-h">
+          <div>
+            <h2>InternalBench 2.0 × CTB 首批 20 道 Linux 打样题逐题验收面板</h2>
+            <div class="sub">四端通用公共镜像 · 多 Metric 并行打分 · 真实 UCI 离线四态（+ 活体 Judge 四态）· Kimi + qwen4-max 跨家族双盲审 · CodeSense 97192 多模型 Rollout 与轨迹诊题</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap" id="pilotTrackPills"></div>
+        </div>
+        <div class="table-wrap" id="pilotTableWrap"></div>
+      </div>
+      <div id="pilotDetailCards" style="display:grid;grid-template-columns:1fr;gap:12px"></div>
     </section>
 
     <!-- TAB 1.5: AUTOMATED CTB PIPELINE (trajpipe x CTB) -->
@@ -661,7 +678,7 @@ async function unlockManual() {
 
 function switchTab(name) {
   document.querySelectorAll('.nav-pills button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  ['overview', 'pipeline', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+  ['overview', 'pilot20', 'pipeline', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
 }
 
 function copyCmd(btn, text) {
@@ -834,6 +851,7 @@ function initUI() {
 
   renderSummaryStrip();
   renderConsoleGrid();
+  renderPilot20();
   renderPipeline();
   renderOverviewCharts();
   renderPoolTable();
@@ -1309,6 +1327,109 @@ function renderAnomalies() {
       <thead><tr><th>任务 Slug</th><th style="text-align:left">子池</th><th style="text-align:left">异常类型</th><th style="text-align:left">领域</th><th style="text-align:left">说明</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--muted)">无异常</td></tr>'}</tbody>
     </table>`;
+}
+
+let PILOT_TRACK_FILTER = 'all';
+
+function setPilotTrack(tr) {
+  PILOT_TRACK_FILTER = tr;
+  renderPilot20();
+}
+
+function renderPilot20() {
+  const p = DATA.pilot20;
+  if (!p || !p.available) return;
+  const tasks = p.tasks || [];
+  const gapStr = (p.astra_mean != null && p.qwen_mean != null)
+    ? `${((p.astra_mean - p.qwen_mean) * 100 >= 0 ? '+' : '') + ((p.astra_mean - p.qwen_mean) * 100).toFixed(1)}pp`
+    : '测算中';
+  const kpis = [
+    { v: `${p.approved} / ${p.total}`, k: '双盲审通过入库', s: `UCI 四态通过 ${p.uci_passed}/${p.total}` },
+    { v: `${p.rollout_done} / ${p.total}`, k: '97192 Rollout 已回拉', s: `强弱分差 ${gapStr}` },
+    { v: p.astra_mean != null ? p.astra_mean.toFixed(3) : '—', k: 'gpt-6-astra 均分', s: '97192 AP 连续分均值' },
+    { v: p.qwen_mean != null ? p.qwen_mean.toFixed(3) : '—', k: 'qwen4-max 均分', s: '97192 AP 连续分均值' },
+    { v: `${p.diag_healthy}`, k: '轨迹诊题 HEALTHY', s: `待修 NEEDS_TASK_FIX: ${p.diag_needs_fix}` },
+    { v: '5 赛道', k: '多 Metric 并行覆盖', s: '探索 / 压测 / 数值 / LLM / Agent Judge' },
+  ];
+  document.getElementById('pilotSummaryStrip').innerHTML = kpis.map(x => `
+    <div class="stat-item"><div class="v tnum">${esc(x.v)}</div><div class="k">${esc(x.k)}</div><div class="s">${esc(x.s)}</div></div>`).join('');
+
+  const tracks = [
+    ['all', `全部 (${tasks.length})`],
+    ['A_exploratory_artifact', '赛道 A · 探索+Artifact'],
+    ['B_stress_exploratory', '赛道 B · 探索+压测'],
+    ['C_numeric_baseline', '赛道 C · 数值相对基线'],
+    ['D_ut_plus_llm_judge', '赛道 D · UT+LLM Judge'],
+    ['E_ut_plus_agent_judge', '赛道 E · UT+Agent Judge'],
+  ];
+  document.getElementById('pilotTrackPills').innerHTML = tracks.map(([k, lbl]) => `
+    <button class="fpill ${PILOT_TRACK_FILTER===k?'active':''}" onclick="setPilotTrack('${k}')">${esc(lbl)}</button>`).join('');
+
+  const shown = PILOT_TRACK_FILTER === 'all' ? tasks : tasks.filter(t => t.track === PILOT_TRACK_FILTER);
+  const fmtF = v => (v == null ? '—' : Number(v).toFixed(2));
+  const fmtRoles = r => r && Object.keys(r).length
+    ? `N:${fmtF(r.nop)} / O:${fmtF(r.oracle)} / A:${fmtF(r.alt1)} / W:${fmtF(r.wrong1)} / C:${fmtF(r.cheat1)}`
+    : '待验证';
+
+  const trs = shown.map(t => {
+    const uciShow = t.uci_live || t.uci_offline;
+    const revStr = Object.entries(t.reviews || {}).map(([k, v]) => `${k.split('-')[0]}:${v}`).join(' · ') || '—';
+    const aAvg = t.avg_by_provider?.['gpt-6-astra'];
+    const qAvg = t.avg_by_provider?.['qwen4'];
+    const aArr = (t.rewards_by_provider?.['gpt-6-astra'] || []).map(x => Number(x).toFixed(2)).join(',');
+    const qArr = (t.rewards_by_provider?.['qwen4'] || []).map(x => Number(x).toFixed(2)).join(',');
+    const dVerdict = t.diagnosis?.verdict || '—';
+    const dBadge = dVerdict === 'HEALTHY' ? 'sage' : (dVerdict === 'NEEDS_TASK_FIX' ? 'amber' : '');
+    const stBadge = t.build_status === 'approved' ? 'sage' : 'amber';
+    return `
+      <tr>
+        <td class="mono" style="font-weight:700">${esc(t.id)}</td>
+        <td style="text-align:left"><div style="font-weight:600;color:var(--ink)">${esc(t.title)}</div><div class="mono" style="font-size:11px;color:var(--muted)">${esc(t.track_zh)} · ${esc(t.domain)}/${esc(t.lang)}</div></td>
+        <td style="text-align:left">${(t.metrics||[]).map(m => `<span class="chip">${esc(m)}</span>`).join(' ')}</td>
+        <td class="mono" style="text-align:left;font-size:11px"><span class="chip ${stBadge}">${esc(t.build_status)}</span><div style="margin-top:3px;color:var(--muted)">${esc(fmtRoles(uciShow))}</div></td>
+        <td class="mono" style="text-align:left;font-size:11px">${esc(revStr)}</td>
+        <td class="mono" style="font-size:11.5px">${aAvg!=null ? `<strong>${aAvg.toFixed(2)}</strong><div style="font-size:10px;color:var(--muted)">[${aArr}]</div>` : esc(t.rollout_status)}</td>
+        <td class="mono" style="font-size:11.5px">${qAvg!=null ? `<strong>${qAvg.toFixed(2)}</strong><div style="font-size:10px;color:var(--muted)">[${qArr}]</div>` : '—'}</td>
+        <td style="text-align:left"><span class="chip ${dBadge}">${esc(dVerdict)}</span><div style="font-size:10.5px;color:var(--muted);margin-top:2px">${esc(t.diagnosis?.watershed || '')}</div></td>
+      </tr>`;
+  }).join('');
+
+  document.getElementById('pilotTableWrap').innerHTML = `
+    <table class="clean">
+      <thead>
+        <tr>
+          <th>题号</th>
+          <th style="text-align:left">题目与赛道</th>
+          <th style="text-align:left">多 Metric 组合</th>
+          <th style="text-align:left">构建 &amp; UCI 四态 (N/O/A/W/C)</th>
+          <th style="text-align:left">跨家族盲审</th>
+          <th>gpt-6-astra</th>
+          <th>qwen4-max</th>
+          <th style="text-align:left">轨迹诊题</th>
+        </tr>
+      </thead>
+      <tbody>${trs}</tbody>
+    </table>`;
+
+  document.getElementById('pilotDetailCards').innerHTML = shown.map(t => {
+    const rubHtml = (t.rubric || []).map(r => `<span class="chip">${esc(r.id)}${r.weight!=null?' ('+r.weight+')':''}: ${esc(r.desc)}</span>`).join(' ');
+    const diagHtml = t.diagnosis ? `
+      <div style="margin-top:8px;padding:8px 10px;background:var(--surface-2);border-radius:8px;font-size:12px">
+        <strong>轨迹诊题（Kimi-K3.1-Pro）：</strong> <span class="chip ${t.diagnosis.verdict==='HEALTHY'?'sage':'amber'}">${esc(t.diagnosis.verdict)}</span> · 分水岭 <code>${esc(t.diagnosis.watershed)}</code>
+        ${t.diagnosis.weak_pattern ? `<div style="margin-top:4px;color:var(--ink-2)"><strong>真实弱模型失误模式：</strong>${esc(t.diagnosis.weak_pattern)}</div>` : ''}
+        ${(t.diagnosis.trials||[]).map(tr => `<div style="margin-top:3px;color:var(--muted)">• <code>${esc(tr.job)}</code> (${esc(tr.model)}, reward=${tr.reward}) → <strong>${esc(tr.category)}</strong>: ${esc(tr.evidence)}</div>`).join('')}
+      </div>` : '';
+    return `
+      <details class="panel" style="padding:12px 16px">
+        <summary style="cursor:pointer;font-weight:600;display:flex;justify-content:space-between;align-items:center">
+          <span><code class="mono">${esc(t.id)}</code> · ${esc(t.title)} <span class="chip">${esc(t.track_zh)}</span> <span class="chip">${esc(t.base_img || 'pending')}</span></span>
+          <span class="mono" style="font-size:11.5px;color:var(--muted)">分水岭：${esc(t.watershed)}</span>
+        </summary>
+        ${rubHtml ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:5px">${rubHtml}</div>` : ''}
+        ${diagHtml}
+        ${t.instr_preview ? `<pre style="margin-top:8px;white-space:pre-wrap;font-size:11.5px;background:#fafbfa;padding:10px;border-radius:8px;border:1px solid var(--line-2);max-height:260px;overflow:auto">${esc(t.instr_preview)}</pre>` : ''}
+      </details>`;
+  }).join('');
 }
 
 boot();
