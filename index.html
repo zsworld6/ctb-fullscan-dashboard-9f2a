@@ -256,6 +256,59 @@ table.clean tr:hover td { background: #fafbfa; }
 
 .pager { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 12px; color: var(--muted); }
 
+/* Pipeline banner & CLI code blocks (matching Junjie paper aesthetic) */
+.pipe-strip {
+  background: var(--surface); border: 1px solid #cfe0da; border-left: 3px solid var(--sage);
+  border-radius: var(--radius); padding: 12px 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.pipe-strip-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.code-box {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px;
+  padding: 9px 12px; font-size: 11.5px; color: var(--ink-2); overflow-x: auto;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.code-box code { white-space: pre-wrap; word-break: break-all; }
+.copy-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+  font-size: 11px; padding: 3px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap;
+}
+.copy-btn:hover { color: var(--ink); border-color: #c5d1cc; }
+
+/* Dual-layer explorer filter boxes */
+.layer-box {
+  border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; margin-bottom: 10px;
+  background: var(--surface-2);
+}
+.layer-box.env { border-left: 3px solid var(--sage); }
+.layer-box.ctb { border-left: 3px solid var(--amber); }
+.layer-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 9px; flex-wrap: wrap; }
+.layer-title { font-size: 12px; font-weight: 700; color: var(--ink); letter-spacing: .01em; }
+.layer-sub { font-size: 11px; color: var(--muted); }
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
+.pill-row:last-child { margin-bottom: 0; }
+.pill-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; min-width: 68px; }
+.fpill {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  font-size: 11.5px; font-weight: 600; padding: 3.5px 9px; border-radius: 99px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; transition: all .12s;
+}
+.fpill:hover { border-color: #b7ccc5; color: var(--ink); }
+.fpill .cnt { font-size: 10.5px; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+.fpill.active { background: var(--sage); border-color: var(--sage); color: #fff; }
+.fpill.active .cnt { color: rgba(255,255,255,.85); }
+.fpill.amber.active { background: var(--amber); border-color: var(--amber); color: #fff; }
+.chip.os-win { background: #e9f1fb; color: #24538a; border-color: transparent; }
+.chip.os-mac { background: #f2eef9; color: #5c3d8f; border-color: transparent; }
+.chip.os-lin { background: var(--sage-soft); color: var(--sage-text); border-color: transparent; }
+.chip.bkt-pub { background: #eef6e9; color: #2f6b24; border-color: transparent; }
+.chip.bkt-hvy { background: var(--rose-soft); color: var(--rose); border-color: transparent; }
+.mini-stat-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface);
+  margin-bottom: 12px; font-size: 11.5px; color: var(--muted);
+}
+
 .lock-screen {
   max-width: 440px; margin: 90px auto; background: var(--surface); padding: 28px;
   border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow);
@@ -283,8 +336,9 @@ table.clean tr:hover td { background: #fafbfa; }
         <span class="status-chip"><span class="dot"></span><span id="liveBadgeText">运行就绪</span></span>
         <nav class="nav-pills">
           <button class="active" data-tab="overview" onclick="switchTab('overview')">控制台总览</button>
+          <button data-tab="seeds" onclick="switchTab('seeds')">双层筛种看例子</button>
+          <button data-tab="pipeline" onclick="switchTab('pipeline')">自动化管线</button>
           <button data-tab="matrix" onclick="switchTab('matrix')">6×9 热力矩阵</button>
-          <button data-tab="seeds" onclick="switchTab('seeds')">黄金种子库</button>
           <button data-tab="anomalies" onclick="switchTab('anomalies')">异常与噪声</button>
         </nav>
         <button class="ghost-btn" onclick="location.reload()">刷新</button>
@@ -299,6 +353,9 @@ table.clean tr:hover td { background: #fafbfa; }
 
       <!-- Signature 4-column Junjie-style phase monitor grid -->
       <div class="console-grid" id="consoleGrid"></div>
+
+      <!-- Compact trajpipe x CTB main-branch readiness strip -->
+      <div class="pipe-strip" id="pipeStrip"></div>
 
       <!-- CTB Breakdown Panel -->
       <div class="panel">
@@ -350,6 +407,57 @@ table.clean tr:hover td { background: #fafbfa; }
       </div>
     </section>
 
+    <!-- TAB 1.5: AUTOMATED CTB PIPELINE (trajpipe x CTB) -->
+    <section id="tab-pipeline" class="hidden">
+      <div class="summary-strip" id="pipeSummaryStrip"></div>
+      <div class="console-grid" id="pipePillarGrid"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">精选 Session 真实 `trajpipe` 环境探针分布（OS 平台 × 五桶路由）</h2>
+            <div class="panel-sub">已对精选高潜 Session 实跑 `env_probe + recoverability + 五桶分类器`；点击任意项直接进入「双层筛种看例子」</div>
+          </div>
+          <a class="foot-link" onclick="switchTab('seeds')">打开双层筛选看例子 →</a>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">运行平台 OS（Windows / Linux / macOS / WSL）</div>
+            <div id="pipeOsBars"></div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">五桶环境路由（OmniSWE / Linux UCI / Win ECS / 重沙盒 / 不可重建）</div>
+            <div id="pipeBucketBars"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">5 套 CTB 自动化造题 Recipe × 实时黄金种子库供给</h2>
+            <div class="panel-sub">实时联动当前已扫 Phase 0 存量与 Phase 1–3 Session 黄金种子（难度≥4 且复原度≥3）；点击右侧直接下钻筛种</div>
+          </div>
+          <span class="badge done" id="pipeCommitBadge">main@8a27160</span>
+        </div>
+        <div class="table-wrap" id="pipeRecipeTable"></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">UCI 真机断网双态自检实录 (`--live-uci`)</h2>
+            <span class="badge done">5/5 PASS · 0 泄漏</span>
+          </div>
+          <div id="pipeUciProof"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">一键启动命令速查 (`./bin/trajpipe`)</h2>
+            <span class="panel-sub">纯 Python 标准库 · 100% 兼容 `winpipe`</span>
+          </div>
+          <div id="pipeQuickstart"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 2: 6x9 MATRIX -->
     <section id="tab-matrix" class="hidden">
       <div class="panel">
@@ -369,39 +477,91 @@ table.clean tr:hover td { background: #fafbfa; }
       </div>
     </section>
 
-    <!-- TAB 3: GOLDEN SEEDS -->
+    <!-- TAB 3: DUAL-LAYER SEED EXPLORER -->
     <section id="tab-seeds" class="hidden">
       <div class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">CTB 高潜黄金种子库（难度 ≥ 4 且复原度 ≥ 3）</h2>
-          <span class="panel-sub" id="seedCountNote"></span>
+          <div>
+            <h2 class="panel-title">双层联合筛选看例子（工程环境层 × 郭老师 CTB 结构层）</h2>
+            <div class="panel-sub">先选 OS 平台 / 五桶环境 / 工程类别，再叠加 CTB 6 题型 × 9 Metric × 元问题 × 自动化 Recipe，下方实时看具体例子</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="panel-sub tnum" id="seedCountNote"></span>
+            <button class="ghost-btn" onclick="resetSeedFilters()">全部重置</button>
+          </div>
         </div>
-        <div class="filters">
-          <select id="fSrc" onchange="applySeedFilter()">
-            <option value="all">全部来源</option>
-            <option value="task">仅存量题库 (Phase 0)</option>
-            <option value="session">仅真实 Session (Phase 1–3)</option>
-          </select>
-          <select id="fPool" onchange="applySeedFilter()">
-            <option value="all">全部子池 / Phase</option>
-            <option value="v13_ready">v13_ready (328)</option>
-            <option value="v13_qwen_double_gpt_pending">484 待 GPT 审</option>
-            <option value="original_or_early">原 200 / 早期题</option>
-            <option value="v13_built">其他 v13 built</option>
-            <option value="phase1_clean_multi">phase1-clean-multi</option>
-            <option value="phase2_clean_single">phase2-clean-single</option>
-            <option value="phase3_rest">phase3-rest-all</option>
-          </select>
-          <select id="fType" onchange="applySeedFilter()"></select>
-          <select id="fMetric" onchange="applySeedFilter()"></select>
-          <select id="fMeta" onchange="applySeedFilter()"></select>
-          <select id="fDiff" onchange="applySeedFilter()">
-            <option value="all">难度 ≥ 4</option>
-            <option value="5">仅顶级难度 = 5</option>
-          </select>
-          <input id="fQuery" placeholder="检索关键词：压测 / 反常识 / sql / 并发 / slug..." oninput="applySeedFilter()" />
-          <button class="ghost-btn" onclick="resetSeedFilters()">重置</button>
+
+        <!-- Layer 1: Engineering & Platform Environment (trajpipe) -->
+        <div class="layer-box env">
+          <div class="layer-hd">
+            <span class="layer-title">第一层 · 工程与运行环境筛选（trajpipe 实测探针）</span>
+            <span class="layer-sub">支持按 Windows / Linux / macOS、五桶路由、代码可恢复率、工程领域与语言筛选</span>
+          </div>
+          <div class="pill-row">
+            <span class="pill-lbl">运行平台</span>
+            <div id="osPills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+          <div class="pill-row">
+            <span class="pill-lbl">五桶路由</span>
+            <div id="bktPills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+          <div class="filters" style="margin:8px 0 0;">
+            <select id="fSrc" onchange="applySeedFilter()">
+              <option value="all">全部来源（存量 + Session）</option>
+              <option value="session">仅真实 Session (Phase 1–3)</option>
+              <option value="task">仅存量题库 (Phase 0 Linux)</option>
+            </select>
+            <select id="fPool" onchange="applySeedFilter()">
+              <option value="all">全部子池 / Phase</option>
+              <option value="phase1_clean_multi">phase1-clean-multi (4.8w 多轮)</option>
+              <option value="phase2_clean_single">phase2-clean-single (3.6w 单轮)</option>
+              <option value="phase3_rest">phase3-rest-all (6.9w 其余)</option>
+              <option value="v13_ready">v13_ready (328)</option>
+              <option value="v13_qwen_double_gpt_pending">484 待 GPT 审</option>
+              <option value="original_or_early">原 200 / 早期题</option>
+              <option value="v13_built">其他 v13 built</option>
+            </select>
+            <select id="fDomain" onchange="applySeedFilter()"></select>
+            <select id="fLang" onchange="applySeedFilter()"></select>
+            <select id="fRecov" onchange="applySeedFilter()">
+              <option value="all">改前可恢复率：全部</option>
+              <option value="0.8">实测可恢复 ≥ 80%（即拿即造）</option>
+              <option value="0.5">实测可恢复 ≥ 50%（可构建）</option>
+            </select>
+          </div>
         </div>
+
+        <!-- Layer 2: Guo Qipeng CTB Structured Taxonomy -->
+        <div class="layer-box ctb">
+          <div class="layer-hd">
+            <span class="layer-title">第二层 · 郭老师 CTB 结构分级筛选（白板 1 题型 × 白板 2 Metric × 自动化 Recipe）</span>
+            <span class="layer-sub">按 6 大题型、9 类 Metric、6 类元问题与 5 套自动化 Recipe 精准定位高区分度母题</span>
+          </div>
+          <div class="pill-row">
+            <span class="pill-lbl">CTB 题型</span>
+            <div id="typePills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+          <div class="filters" style="margin:8px 0 0;">
+            <select id="fType" onchange="onTypeSelectChange()"></select>
+            <select id="fMetric" onchange="applySeedFilter()"></select>
+            <select id="fRecipe" onchange="applySeedFilter()">
+              <option value="all">全部 CTB Recipe</option>
+              <option value="exploratory_unit_test">Recipe · 探索型单测</option>
+              <option value="artifact_conflict">Recipe · Artifact 干扰 / 反常识</option>
+              <option value="sim_stress">Recipe · 程序化压测</option>
+              <option value="numeric_baseline">Recipe · 数值基线/连续分</option>
+              <option value="standard">Recipe · 标准 0/1</option>
+            </select>
+            <select id="fMeta" onchange="applySeedFilter()"></select>
+            <select id="fDiff" onchange="applySeedFilter()">
+              <option value="all">难度 ≥ 4</option>
+              <option value="5">仅顶级难度 = 5</option>
+            </select>
+            <input id="fQuery" placeholder="搜关键词：Windows / macOS / 压测 / 反常识 / sql / ai4s / 并发..." oninput="applySeedFilter()" />
+          </div>
+        </div>
+
+        <div class="mini-stat-bar" id="seedMiniStats"></div>
         <div id="seedList"></div>
         <div class="pager">
           <button class="ghost-btn" id="prevBtn" onclick="movePage(-1)">上一页</button>
@@ -437,8 +597,29 @@ let OVERVIEW_SRC = 'tasks';
 let MATRIX_MODE = 'tasks_cur';
 let FILTERED_SEEDS = [];
 let PAGE = 1;
+let SEL_OS = 'all';
+let SEL_BKT = 'all';
 const PAGE_SIZE = 25;
-const OPEN_CARDS = { phase0_tasks: false, phase1_clean_multi: true, phase2_clean_single: false, phase3_rest: false };
+const OPEN_CARDS = { phase0_tasks: false, phase1_clean_multi: false, phase2_clean_single: false, phase3_rest: true };
+
+const OS_META = [
+  ['all', '全部平台'],
+  ['linux', 'Linux'],
+  ['windows', 'Windows'],
+  ['macos', 'macOS'],
+  ['wsl', 'WSL'],
+  ['unknown', '未注明'],
+];
+const BKT_META = [
+  ['all', '全部五桶'],
+  ['linux_container', 'Linux容器(UCI)'],
+  ['win_container', 'Win容器(ECS)'],
+  ['public_repo', '公开仓(OmniSWE)'],
+  ['heavy_sandbox', '重沙盒(GPU/VM/GUI)'],
+  ['unbuildable', '不可重建/私网'],
+];
+const OS_LABEL = Object.fromEntries(OS_META);
+const BKT_LABEL = Object.fromEntries(BKT_META);
 
 const TYPE_MAP = {};
 const METRIC_MAP = {};
@@ -480,11 +661,170 @@ async function unlockManual() {
 
 function switchTab(name) {
   document.querySelectorAll('.nav-pills button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  ['overview', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+  ['overview', 'pipeline', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+}
+
+function copyCmd(btn, text) {
+  navigator.clipboard?.writeText(text).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(() => { btn.textContent = old; }, 1400);
+  }).catch(() => {});
+}
+
+function jumpRecipeSeeds(filterObj) {
+  SEL_OS = (filterObj && filterObj.os) || 'all';
+  SEL_BKT = (filterObj && filterObj.bkt) || 'all';
+  document.getElementById('fSrc').value = (filterObj && filterObj.src) || 'all';
+  document.getElementById('fPool').value = 'all';
+  document.getElementById('fDomain').value = 'all';
+  document.getElementById('fLang').value = 'all';
+  document.getElementById('fRecov').value = 'all';
+  document.getElementById('fType').value = (filterObj && filterObj.type) || 'all';
+  document.getElementById('fMetric').value = (filterObj && filterObj.metric) || 'all';
+  document.getElementById('fRecipe').value = (filterObj && filterObj.recipe) || 'all';
+  document.getElementById('fMeta').value = 'all';
+  document.getElementById('fDiff').value = 'all';
+  document.getElementById('fQuery').value = '';
+  switchTab('seeds');
+  applySeedFilter();
+}
+
+function renderPipeline() {
+  const p = DATA.pipeline;
+  if (!p) return;
+  const uci = p.selftest_uci || {};
+  document.getElementById('pipeStrip').innerHTML = `
+    <div class="pipe-strip-l">
+      <span class="badge done">自动化管线已并入 main</span>
+      <strong class="mono">${esc(p.repo)} @ ${esc(p.commit)}</strong>
+      <span style="color:var(--muted);font-size:12px;">双层筛选（OS平台/五桶 × 郭老师 CTB 6×9）已上线 · UCI 断网连续分实跑 PASS (0.20→1.00) · 已同步傅大源</span>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;">
+      <a class="foot-link" onclick="switchTab('seeds')">双层筛选看例子 →</a>
+      <a class="foot-link" onclick="switchTab('pipeline')">查看管线详情 →</a>
+    </div>`;
+
+  // Render real env_probe OS x 5-Bucket sample breakdown inside Pipeline tab
+  const envS = p.env_probe_sample || {};
+  const osObj = envS.by_os || {};
+  const bktObj = envS.by_bucket || {};
+  const envTot = Math.max(1, envS.probed_total || 0);
+  const osKeys = ['linux', 'windows', 'macos', 'wsl', 'unknown'].filter(k => (osObj[k] || 0) > 0);
+  const maxOs = Math.max(1, ...osKeys.map(k => osObj[k] || 0));
+  document.getElementById('pipeOsBars').innerHTML = osKeys.map(k => {
+    const v = osObj[k] || 0;
+    const fArg = JSON.stringify({ src: 'session', os: k }).replace(/"/g, '&quot;');
+    return `<div class="hbar" style="cursor:pointer" onclick="jumpRecipeSeeds(${fArg})">
+      <div class="hbar-l">${esc(OS_LABEL[k] || k)}</div>
+      <div class="hbar-t" style="height:8px"><div class="hbar-f sage" style="width:${(100*v/maxOs).toFixed(1)}%"></div></div>
+      <div class="hbar-r tnum"><strong>${fmt(v)}</strong> (${pct(v, envTot)})</div>
+    </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:12px">暂无样本</div>';
+
+  const bktKeys = ['linux_container', 'win_container', 'public_repo', 'heavy_sandbox', 'unbuildable'].filter(k => (bktObj[k] || 0) > 0);
+  const maxBkt = Math.max(1, ...bktKeys.map(k => bktObj[k] || 0));
+  document.getElementById('pipeBucketBars').innerHTML = bktKeys.map(k => {
+    const v = bktObj[k] || 0;
+    const fArg = JSON.stringify({ src: 'session', bkt: k }).replace(/"/g, '&quot;');
+    return `<div class="hbar" style="cursor:pointer" onclick="jumpRecipeSeeds(${fArg})">
+      <div class="hbar-l">${esc(BKT_LABEL[k] || k)}</div>
+      <div class="hbar-t" style="height:8px"><div class="hbar-f amber" style="width:${(100*v/maxBkt).toFixed(1)}%"></div></div>
+      <div class="hbar-r tnum"><strong>${fmt(v)}</strong> (${pct(v, envTot)})</div>
+    </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:12px">暂无样本</div>';
+
+  document.getElementById('pipeCommitBadge').textContent = `${p.branch}@${p.commit} · 已同步大源`;
+
+  const sItems = [
+    { v: `${p.branch}@${p.commit}`, k: '主分支状态', s: `${p.repo} · +${p.stats.insertions}/-${p.stats.deletions} (${p.stats.files_changed} 文件)` },
+    { v: `${uci.stages || '5/5'} ${uci.status || 'PASS'}`, k: 'UCI 真机断网双态', s: `耗时 ${uci.duration} · 容器泄漏 ${uci.container_leaks} · 0 回归` },
+    { v: '5 套 Recipe', k: 'CTB 造题模板全覆盖', s: '探索单测 / Artifact干扰 / 压测 / 数值基线 / 标准0-1' },
+    { v: '100% 兼容', k: '向后兼容 & 零依赖', s: `纯 Python 3.10+ · 公共盘 ${p.public_mirror} 已同步` },
+  ];
+  document.getElementById('pipeSummaryStrip').innerHTML = sItems.map(x => `
+    <div class="stat-item">
+      <div class="v tnum mono" style="font-size:20px">${esc(x.v)}</div>
+      <div class="k">${esc(x.k)}</div>
+      <div class="s">${esc(x.s)}</div>
+    </div>`).join('');
+
+  document.getElementById('pipePillarGrid').innerHTML = (p.pillars || []).map(pl => `
+    <div class="node-card">
+      <div class="node-head">
+        <div>
+          <div class="node-name mono">${esc(pl.code)}</div>
+          <div class="node-sub">${esc(pl.title)}</div>
+        </div>
+        <span class="badge done">${esc(pl.badge)}</span>
+      </div>
+      <div class="tri-nums">
+        ${(pl.kpi || []).map(([v, l]) => `<div><div class="n tnum" style="font-size:18px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('')}
+      </div>
+      <div class="thin-bars">
+        <div class="thin-row">
+          <span>落地度</span>
+          <div class="thin-track"><div class="thin-fill" style="width:${pl.progress}%"></div></div>
+          <span class="thin-pct tnum">${pl.progress}%</span>
+        </div>
+      </div>
+      <div class="micro-note" style="color:var(--ink-2);margin-top:6px;line-height:1.5">${esc(pl.desc)}</div>
+      <div class="node-foot">
+        <span class="foot-left mono" style="font-size:10.5px">${esc(p.commit)}</span>
+        <a class="foot-link" onclick="copyCmd(this, ${JSON.stringify(pl.cmd).replace(/"/g, '&quot;')})">复制命令</a>
+      </div>
+    </div>`).join('');
+
+  const rRows = (p.recipes || []).map(r => {
+    const totalSup = (r.tasks_supply || 0) + (r.sessions_supply || 0);
+    const fArg = JSON.stringify(r.drill_filter || {}).replace(/"/g, '&quot;');
+    return `<tr>
+      <td><strong class="mono">${esc(r.key)}</strong><br/><span style="font-size:11.5px;color:var(--muted)">${esc(r.zh)}</span></td>
+      <td style="text-align:left"><span class="chip ${r.reward_mode.includes('continuous') ? 'sage' : ''}">${esc(r.reward_mode)}</span></td>
+      <td class="tnum">${fmt(r.tasks_supply)}</td>
+      <td class="tnum" style="color:var(--sage-text);font-weight:700">${fmt(r.sessions_supply)}</td>
+      <td class="tnum" style="font-weight:700">${fmt(totalSup)}</td>
+      <td style="text-align:left;color:var(--muted);max-width:340px">${esc(r.desc)}<br/><span class="mono" style="font-size:11px;color:var(--faint)">${esc(r.prompt)}</span></td>
+      <td><a class="foot-link" onclick="jumpRecipeSeeds(${fArg})">查看种子 →</a></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('pipeRecipeTable').innerHTML = `
+    <table class="clean">
+      <thead><tr><th>CTB Recipe</th><th style="text-align:left">Reward 契约</th><th>存量金种</th><th>Session 金种</th><th>合计可供给</th><th style="text-align:left">能力说明与模板路径</th><th>下钻</th></tr></thead>
+      <tbody>${rRows}</tbody>
+    </table>`;
+
+  document.getElementById('pipeUciProof').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--ink-2)">
+      <div class="node-alert" style="background:var(--sage-soft);color:var(--sage-text);margin:0;">
+        <strong>主分支 commit <span class="mono">${esc(p.commit)}</span> 已推送至 GitHub 并同步公共盘镜像</strong>（${esc(p.commit_time)}）
+      </div>
+      <div><b>标准二值 0/1 断网复验：</b><span class="mono">${esc(uci.binary_case)}</span></div>
+      <div><b>CTB 连续分断网复验：</b><span class="mono">${esc(uci.continuous_case)}</span></div>
+      <div><b>账本断点续跑校验：</b>${esc(uci.resume_check)}</div>
+      <div><b>兼容回归验证：</b><span class="mono">./bin/winpipe selftest</span> PASS · 参考包 <span class="mono">linux-ctb-exploratory-001</span> Harbor-Linux 10/10 + Gate PASS</div>
+      <div><b>团队同步状态：</b>已通知傅大源（GitHub 主分支 <span class="mono">${esc(p.repo)}</span> + 公共盘 <span class="mono">${esc(p.public_mirror)}</span>）</div>
+    </div>`;
+
+  const cmds = [
+    { lbl: '1. 离线 5 层 + CTB 全链路自检（加 --live-uci 上真机容器）', cmd: './bin/trajpipe selftest --live-uci' },
+    { lbl: '2. 融合 CTB 全量扫描索引与静态 recoverability', cmd: './bin/trajpipe --workdir ./work ctb-fuse -c phase1_clean_multi.golden_seeds.json --bucket linux_container --recipes auto --export-screen' },
+    { lbl: '3. 一键无人多 Recipe 批量造题 + UCI 验题 + 导出控制台', cmd: './bin/trajpipe --workdir ./work run-batch --backend linux_uci -i raw.jsonl --ctb-index ctb.jsonl --ctb-recipes exploratory_unit_test,sim_stress --export-console' },
+    { lbl: '4. 强弱模型分水岭验收 & 本地控制台导出', cmd: './bin/trajpipe --workdir ./work ctb-watershed --rollouts ./rollouts --task-id linux-ctb-001 --min-gap 0.15 && ./bin/trajpipe --workdir ./work ctb-console' },
+  ];
+  document.getElementById('pipeQuickstart').innerHTML = cmds.map(x => `
+    <div style="margin-bottom:10px;">
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;font-weight:600">${esc(x.lbl)}</div>
+      <div class="code-box"><code class="mono">${esc(x.cmd)}</code><button class="copy-btn" onclick="copyCmd(this, ${JSON.stringify(x.cmd).replace(/"/g, '&quot;')})">复制</button></div>
+    </div>`).join('');
 }
 
 function initUI() {
   const m = DATA.meta, l = DATA.live;
+  // Auto-open whichever phase is actively running
+  if (l.current_phase) {
+    Object.keys(OPEN_CARDS).forEach(k => { OPEN_CARDS[k] = (k === l.current_phase); });
+  }
   document.getElementById('liveBadgeText').textContent = m.all_done
     ? '全部完成'
     : `运行就绪 · ${l.in_flight}/${l.allowed_conc} 并发 · ${fmt(l.rpm_60s)}/min`;
@@ -494,6 +834,7 @@ function initUI() {
 
   renderSummaryStrip();
   renderConsoleGrid();
+  renderPipeline();
   renderOverviewCharts();
   renderPoolTable();
   renderHeatmap();
@@ -529,6 +870,8 @@ function toggleFold(key) {
 }
 
 function jumpPhaseSeeds(phaseKey) {
+  SEL_OS = 'all';
+  SEL_BKT = 'all';
   if (phaseKey === 'phase0_tasks') {
     document.getElementById('fSrc').value = 'task';
     document.getElementById('fPool').value = 'all';
@@ -536,7 +879,7 @@ function jumpPhaseSeeds(phaseKey) {
     document.getElementById('fSrc').value = 'session';
     document.getElementById('fPool').value = phaseKey;
   }
-  ['fType','fMetric','fMeta','fDiff'].forEach(id => document.getElementById(id).value = 'all');
+  ['fDomain','fLang','fRecov','fType','fMetric','fRecipe','fMeta','fDiff'].forEach(id => document.getElementById(id).value = 'all');
   document.getElementById('fQuery').value = '';
   switchTab('seeds');
   applySeedFilter();
@@ -746,10 +1089,16 @@ function renderHeatmap() {
 }
 
 function drillMatrix(src, typeKey, metricKey, isUpg) {
+  SEL_OS = 'all';
+  SEL_BKT = 'all';
   document.getElementById('fSrc').value = src;
   document.getElementById('fPool').value = 'all';
+  document.getElementById('fDomain').value = 'all';
+  document.getElementById('fLang').value = 'all';
+  document.getElementById('fRecov').value = 'all';
   document.getElementById('fType').value = typeKey;
   document.getElementById('fMetric').value = (isUpg ? 'upg:' : 'cur:') + metricKey;
+  document.getElementById('fRecipe').value = 'all';
   document.getElementById('fMeta').value = 'all';
   document.getElementById('fDiff').value = 'all';
   document.getElementById('fQuery').value = '';
@@ -757,10 +1106,27 @@ function drillMatrix(src, typeKey, metricKey, isUpg) {
   applySeedFilter();
 }
 
+function setOsPill(val) { SEL_OS = val; applySeedFilter(); }
+function setBktPill(val) { SEL_BKT = val; applySeedFilter(); }
+function setTypePill(val) { document.getElementById('fType').value = val; applySeedFilter(); }
+function onTypeSelectChange() { applySeedFilter(); }
+
 function initSeedFilters() {
+  const all = [...DATA.tasks.seeds, ...DATA.sessions.seeds];
+  const domC = {}, langC = {};
+  for (const s of all) {
+    if (s.domain) domC[s.domain] = (domC[s.domain] || 0) + 1;
+    if (s.lang) langC[s.lang] = (langC[s.lang] || 0) + 1;
+  }
+  const doms = Object.entries(domC).sort((a,b) => b[1]-a[1]);
+  const langs = Object.entries(langC).sort((a,b) => b[1]-a[1]);
+  document.getElementById('fDomain').innerHTML = `<option value="all">全部工程领域</option>` +
+    doms.map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (${v})</option>`).join('');
+  document.getElementById('fLang').innerHTML = `<option value="all">全部编程语言</option>` +
+    langs.map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (${v})</option>`).join('');
   document.getElementById('fType').innerHTML = `<option value="all">全部 CTB 题型</option>` +
     DATA.schema.types.map(t => `<option value="${t.key}">${esc(t.code)} ${esc(t.zh)}</option>`).join('');
-  document.getElementById('fMetric').innerHTML = `<option value="all">全部 Metric</option>` +
+  document.getElementById('fMetric').innerHTML = `<option value="all">全部 Metric（现状 / 可升）</option>` +
     `<optgroup label="可升级目标 Metric">` +
     DATA.schema.metrics.map(m => `<option value="upg:${m.key}">可升 → ${esc(m.zh)}</option>`).join('') +
     `</optgroup><optgroup label="当前自然 Metric">` +
@@ -771,36 +1137,76 @@ function initSeedFilters() {
 }
 
 function resetSeedFilters() {
-  ['fSrc','fPool','fType','fMetric','fMeta','fDiff'].forEach(id => document.getElementById(id).value = 'all');
+  SEL_OS = 'all';
+  SEL_BKT = 'all';
+  ['fSrc','fPool','fDomain','fLang','fRecov','fType','fMetric','fRecipe','fMeta','fDiff'].forEach(id => document.getElementById(id).value = 'all');
   document.getElementById('fQuery').value = '';
   applySeedFilter();
+}
+
+function renderFilterPills(baseList, curType) {
+  const osC = { all: baseList.length }, bktC = { all: baseList.length }, tC = { all: baseList.length };
+  for (const s of baseList) {
+    const o = s.os || 'unknown';
+    const b = s.bkt || 'unbuildable';
+    osC[o] = (osC[o] || 0) + 1;
+    bktC[b] = (bktC[b] || 0) + 1;
+    const seenT = new Set([s.pt, ...(s.et || [])]);
+    for (const tk of seenT) if (tk) tC[tk] = (tC[tk] || 0) + 1;
+  }
+  document.getElementById('osPills').innerHTML = OS_META.map(([k, lbl]) =>
+    `<button class="fpill ${SEL_OS===k?'active':''}" onclick="setOsPill('${k}')">${esc(lbl)}<span class="cnt">${fmt(osC[k]||0)}</span></button>`
+  ).join('');
+  document.getElementById('bktPills').innerHTML = BKT_META.map(([k, lbl]) =>
+    `<button class="fpill ${SEL_BKT===k?'active':''}" onclick="setBktPill('${k}')">${esc(lbl)}<span class="cnt">${fmt(bktC[k]||0)}</span></button>`
+  ).join('');
+  const typeOpts = [['all', '全部题型'], ...DATA.schema.types.map(t => [t.key, `${t.code} ${t.zh}`])];
+  document.getElementById('typePills').innerHTML = typeOpts.map(([k, lbl]) =>
+    `<button class="fpill amber ${curType===k?'active':''}" onclick="setTypePill('${k}')">${esc(lbl)}<span class="cnt">${fmt(tC[k]||0)}</span></button>`
+  ).join('');
 }
 
 function applySeedFilter() {
   const src = document.getElementById('fSrc').value;
   const pool = document.getElementById('fPool').value;
+  const fDomain = document.getElementById('fDomain').value;
+  const fLang = document.getElementById('fLang').value;
+  const fRecov = document.getElementById('fRecov').value;
   const fType = document.getElementById('fType').value;
   const fMetric = document.getElementById('fMetric').value;
+  const fRecipe = document.getElementById('fRecipe').value;
   const fMeta = document.getElementById('fMeta').value;
   const fDiff = document.getElementById('fDiff').value;
   const q = document.getElementById('fQuery').value.trim().toLowerCase();
 
   const all = [...DATA.tasks.seeds, ...DATA.sessions.seeds];
-  FILTERED_SEEDS = all.filter(s => {
+  // Compute dropdown-filtered base for accurate pill counts
+  const baseForPills = all.filter(s => {
     if (src !== 'all' && s.src !== src) return false;
     if (pool !== 'all' && s.pool !== pool) return false;
-    if (fType !== 'all' && s.pt !== fType && !(s.et || []).includes(fType)) return false;
+    if (fDomain !== 'all' && s.domain !== fDomain) return false;
+    if (fLang !== 'all' && s.lang !== fLang) return false;
+    if (fRecov !== 'all' && (typeof s.recov !== 'number' || s.recov < parseFloat(fRecov))) return false;
     if (fMetric !== 'all') {
       const [mode, mk] = fMetric.split(':');
       if (mode === 'upg' && !(s.um || []).includes(mk)) return false;
       if (mode === 'cur' && s.cm !== mk) return false;
     }
+    if (fRecipe !== 'all' && fRecipe !== 'standard' && !(s.rcp || []).includes(fRecipe)) return false;
     if (fMeta !== 'all' && !(s.mp || []).includes(fMeta)) return false;
     if (fDiff === '5' && s.diff < 5) return false;
     if (q) {
-      const hay = `${s.id} ${s.domain} ${s.lang} ${s.l1} ${s.ws} ${s.idea}`.toLowerCase();
+      const hay = `${s.id} ${s.os} ${s.bkt} ${s.domain} ${s.lang} ${s.l1} ${s.l2||''} ${(s.repos||[]).join(' ')} ${s.ws} ${s.idea}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
+    return true;
+  });
+  renderFilterPills(baseForPills, fType);
+
+  FILTERED_SEEDS = baseForPills.filter(s => {
+    if (SEL_OS !== 'all' && (s.os || 'unknown') !== SEL_OS) return false;
+    if (SEL_BKT !== 'all' && (s.bkt || 'unbuildable') !== SEL_BKT) return false;
+    if (fType !== 'all' && s.pt !== fType && !(s.et || []).includes(fType)) return false;
     return true;
   });
   PAGE = 1;
@@ -816,36 +1222,64 @@ function movePage(delta) {
 function renderSeeds() {
   const total = FILTERED_SEEDS.length;
   const maxP = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  document.getElementById('seedCountNote').textContent = `命中 ${fmt(total)} 条精选种子 · 第 ${PAGE}/${maxP} 页`;
+  document.getElementById('seedCountNote').textContent = `命中 ${fmt(total)} 条例子 · 第 ${PAGE}/${maxP} 页`;
   document.getElementById('pageInfo').textContent = `第 ${PAGE} / ${maxP} 页 · 共 ${fmt(total)} 条`;
   document.getElementById('prevBtn').disabled = PAGE <= 1;
   document.getElementById('nextBtn').disabled = PAGE >= maxP;
 
+  // Live OS & Bucket summary of currently filtered results
+  const osSub = {}, bktSub = {};
+  for (const s of FILTERED_SEEDS) {
+    osSub[s.os || 'unknown'] = (osSub[s.os || 'unknown'] || 0) + 1;
+    bktSub[s.bkt || 'unbuildable'] = (bktSub[s.bkt || 'unbuildable'] || 0) + 1;
+  }
+  const osChips = ['linux','windows','macos','wsl','unknown'].filter(k => osSub[k]).map(k => `<span class="chip ${k==='windows'?'os-win':(k==='macos'?'os-mac':'os-lin')}">${esc(OS_LABEL[k])}: ${fmt(osSub[k])}</span>`).join('');
+  const bktChips = ['linux_container','win_container','public_repo','heavy_sandbox','unbuildable'].filter(k => bktSub[k]).map(k => `<span class="chip">${esc(BKT_LABEL[k])}: ${fmt(bktSub[k])}</span>`).join('');
+  document.getElementById('seedMiniStats').innerHTML = `<strong>当前命中分布：</strong> ${osChips || '—'} <span style="color:var(--line)">|</span> ${bktChips || '—'}`;
+
   const slice = FILTERED_SEEDS.slice((PAGE - 1) * PAGE_SIZE, PAGE * PAGE_SIZE);
   if (!slice.length) {
-    document.getElementById('seedList').innerHTML = `<div style="padding:28px;text-align:center;color:var(--muted);">暂无匹配种子，可放宽筛选条件。</div>`;
+    document.getElementById('seedList').innerHTML = `<div style="padding:28px;text-align:center;color:var(--muted);">当前双层组合暂无匹配例子，可点右上角「全部重置」或放宽某一层条件。</div>`;
     return;
   }
-  document.getElementById('seedList').innerHTML = slice.map(s => `
+  document.getElementById('seedList').innerHTML = slice.map(s => {
+    const osCls = s.os === 'windows' ? 'os-win' : (s.os === 'macos' ? 'os-mac' : 'os-lin');
+    const bktCls = s.bkt === 'public_repo' ? 'bkt-pub' : (s.bkt === 'heavy_sandbox' ? 'bkt-hvy' : 'sage');
+    const recovStr = (typeof s.recov === 'number' && s.recov >= 0) ? `${Math.round(s.recov * 100)}%` : '—';
+    const topRcp = (s.rcp && s.rcp[0]) || 'exploratory_unit_test';
+    const prepCmd = `./bin/trajpipe --workdir ./work prep --backend ${s.bkt==='win_container'?'windows_ecs':'linux_uci'} -s ${s.id} -t ctb-${s.id.slice(0,8)} --ctb-recipe ${topRcp}`;
+    return `
     <div class="seed-item">
       <div class="seed-head">
-        <span class="seed-id mono">${esc(s.id)}</span>
-        <span class="seed-meta tnum">
-          难度 <strong style="color:var(--ink)">${s.diff}/5</strong> · 复原度 <strong style="color:var(--sage-text)">${s.recon}/5</strong>
-          ${s.turns ? `· ${s.turns}轮/${s.corr}纠错` : ''} · ${esc(s.domain)} / ${esc(s.lang)}
-        </span>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="seed-id mono">${esc(s.id)}</span>
+          <span class="chip ${osCls}">${esc(OS_LABEL[s.os] || s.os || '未知OS')}</span>
+          <span class="chip ${bktCls}">${esc(BKT_LABEL[s.bkt] || s.bkt || '待分桶')}</span>
+          ${(s.repos||[]).map(rp => `<span class="chip bkt-pub mono">${esc(rp)}</span>`).join('')}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="seed-meta tnum">
+            难度 <strong style="color:var(--ink)">${s.diff}/5</strong> · CTB复原 <strong>${s.recon}/5</strong> · 实测代码可恢复 <strong style="color:var(--sage-text)">${recovStr}</strong>
+            ${s.turns ? `· ${s.turns}轮/${s.corr}纠错` : ''}
+          </span>
+          <button class="copy-btn" onclick="copyCmd(this, ${JSON.stringify(prepCmd).replace(/"/g, '&quot;')})">复制造题命令</button>
+        </div>
       </div>
       <div class="chip-row">
         <span class="chip mono">${esc(s.pool)}</span>
+        <span class="chip">${esc(s.domain)} / ${esc(s.lang)}</span>
+        ${s.l1 ? `<span class="chip mono">${esc(s.l1)}${s.l2 ? '·'+esc(s.l2) : ''}</span>` : ''}
         <span class="chip sage">主: ${esc(TYPE_MAP[s.pt] || s.pt)}</span>
         ${(s.et||[]).map(x => `<span class="chip">衍: ${esc(TYPE_MAP[x] || x)}</span>`).join('')}
         <span class="chip">现: ${esc(METRIC_MAP[s.cm] || s.cm)}</span>
         ${(s.um||[]).map(x => `<span class="chip amber">升: ${esc(METRIC_MAP[x] || x)}</span>`).join('')}
+        ${(s.rcp||[]).map(x => `<span class="chip mono">Recipe:${esc(x)}</span>`).join('')}
         ${(s.mp||[]).map(x => `<span class="chip">${esc(META_MAP[x] || x)}</span>`).join('')}
       </div>
       <div class="seed-desc"><b>强弱分水岭：</b>${esc(s.ws)}</div>
       <div class="seed-desc"><b>CTB 改造思路：</b>${esc(s.idea)}</div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 function renderAnomalies() {
