@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>InternalBench × CTB 全量扫描可视化看板</title>
+<style>
+:root {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #4f46e5;
+  --accent-soft: #eef2ff;
+  --emerald: #059669;
+  --emerald-soft: #ecfdf5;
+  --amber: #d97706;
+  --amber-soft: #fffbeb;
+  --rose: #e11d48;
+  --rose-soft: #fff1f2;
+  --cyan: #0891b2;
+  --shadow: 0 1px 3px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.04);
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.5;
+}
+.wrap { max-width: 1420px; margin: 0 auto; padding: 20px 20px 60px; }
+header.hero {
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #0f172a 100%);
+  color: #fff; border-radius: 18px; padding: 22px 26px; margin-bottom: 18px;
+  box-shadow: 0 10px 30px rgba(30,27,75,.2);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+}
+.hero h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.badge-live {
+  font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  background: rgba(16,185,129,.22); color: #6ee7b7; border: 1px solid rgba(110,231,183,.4);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; animation: pulse 1.6s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+.hero .sub { color: #cbd5e1; font-size: 13px; margin: 0; }
+.hero-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.btn {
+  border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.1); color: #fff;
+  padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: all .15s;
+}
+.btn:hover { background: rgba(255,255,255,.2); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: #4338ca; }
+
+.tabs {
+  display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap;
+  background: var(--surface); padding: 6px; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+.tab {
+  border: none; background: transparent; color: var(--muted); padding: 9px 16px; border-radius: 10px;
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s;
+}
+.tab:hover { color: var(--text); background: var(--surface-2); }
+.tab.active { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,.25); }
+
+.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 18px; box-shadow: var(--shadow);
+}
+.kpi .label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.kpi .val { font-size: 26px; font-weight: 800; color: var(--text); letter-spacing: -.02em; }
+.kpi .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.kpi.accent .val { color: var(--accent); }
+.kpi.emerald .val { color: var(--emerald); }
+.kpi.amber .val { color: var(--amber); }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.card h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.card .note { font-size: 12px; color: var(--muted); }
+
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+@media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.phase-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+.phase-box { border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; background: var(--surface-2); }
+.phase-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.pill.done { background: var(--emerald-soft); color: var(--emerald); }
+.pill.running { background: var(--accent-soft); color: var(--accent); }
+.pill.queued { background: #e2e8f0; color: #475569; }
+.pill.partial { background: var(--amber-soft); color: var(--amber); }
+.bar-bg { height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.bar-fg { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4f46e5, #06b6d4); transition: width .3s; }
+.bar-fg.done { background: linear-gradient(90deg, #059669, #10b981); }
+.phase-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+.hbar-row { display: grid; grid-template-columns: 155px 1fr 120px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 13px; }
+.hbar-label { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hbar-track { height: 18px; background: #f1f5f9; border-radius: 6px; overflow: hidden; position: relative; }
+.hbar-fill { height: 100%; border-radius: 6px; transition: width .3s; }
+.hbar-num { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+.hbar-num strong { color: var(--text); }
+
+.seg { display: inline-flex; background: #f1f5f9; border-radius: 10px; padding: 3px; gap: 3px; flex-wrap: wrap; }
+.seg button {
+  border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600;
+  padding: 6px 11px; border-radius: 8px; cursor: pointer;
+}
+.seg button.active { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+.table-wrap { overflow-x: auto; }
+table.heat { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 12px; }
+table.heat th { padding: 8px 6px; text-align: center; font-weight: 700; color: var(--muted); background: var(--surface-2); border-radius: 6px; }
+table.heat th.row-h { text-align: left; min-width: 145px; padding-left: 10px; color: var(--text); }
+table.heat td.cell {
+  text-align: center; padding: 10px 6px; border-radius: 8px; font-weight: 700;
+  font-variant-numeric: tabular-nums; cursor: pointer; transition: transform .12s, box-shadow .12s;
+  border: 1px solid rgba(15,23,42,.05);
+}
+table.heat td.cell:hover { transform: scale(1.04); box-shadow: 0 3px 10px rgba(79,70,229,.22); z-index: 2; }
+table.heat td.cell.zero { color: #94a3b8; font-weight: 500; background: #f8fafc !important; cursor: default; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
+.filters select, .filters input {
+  padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px;
+  background: #fff; color: var(--text); outline: none;
+}
+.filters input { min-width: 240px; flex: 1; }
+.filters select:focus, .filters input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,70,229,.12); }
+
+.seed-card {
+  border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+  background: var(--surface-2); transition: border-color .15s;
+}
+.seed-card:hover { border-color: #a5b4fc; background: #fff; }
+.seed-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.seed-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 700; color: var(--accent); }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid transparent; }
+.tag.src { background: #e0e7ff; color: #3730a3; }
+.tag.type { background: #ecfeff; color: #155e75; border-color: #cffafe; }
+.tag.exp { background: #f0fdf4; color: #166534; border-color: #dcfce7; }
+.tag.met { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.tag.mp { background: #fce7f3; color: #9d174d; }
+.seed-line { font-size: 13px; margin: 4px 0; color: #334155; }
+.seed-line strong { color: #0f172a; }
+
+.pager { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.pager button { padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 8px; cursor: pointer; font-weight: 600; }
+.pager button:disabled { opacity: .45; cursor: not-allowed; }
+
+table.simple { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.simple th, table.simple td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+table.simple th { background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: 12px; }
+
+.lock-screen {
+  max-width: 480px; margin: 80px auto; background: #fff; padding: 28px; border-radius: 16px;
+  border: 1px solid var(--border); box-shadow: var(--shadow); text-align: center;
+}
+.lock-screen input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin: 12px 0; font-family: monospace; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="lockView" class="lock-screen hidden">
+  <h2>🔐 加密看板</h2>
+  <p style="color:var(--muted);font-size:13px;">数据已通过 AES-256-GCM 端到端加密。请使用带 <code>#k=...</code> 的完整链接访问，或在下方输入 64 位十六进制密钥。</p>
+  <input id="keyInput" placeholder="输入 64 位 hex 密钥" />
+  <button class="btn btn-primary" style="width:100%" onclick="unlockManual()">解密查看</button>
+  <p id="lockErr" style="color:var(--rose);font-size:12px;"></p>
+</div>
+
+<div id="app" class="wrap hidden">
+  <header class="hero">
+    <div>
+      <h1>
+        InternalBench × CTB 全量扫描实时看板
+        <span class="badge-live" id="liveBadge"><span class="dot"></span><span id="liveBadgeText">加载中</span></span>
+      </h1>
+      <p class="sub" id="heroSub">对齐郭琦鹏《CTB(Create The Bench)初步方案》6 题型 × 6 元问题 × 9 Metric ｜ Kimi-K3.1-Pro 250 并发实时扫描</p>
+    </div>
+    <div class="hero-right">
+      <button class="btn" onclick="location.reload()">🔄 刷新最新快照</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="overview" onclick="switchTab('overview')">📊 总览与实时进度</button>
+    <button class="tab" data-tab="matrix" onclick="switchTab('matrix')">🔥 6×9 CTB 热力矩阵</button>
+    <button class="tab" data-tab="seeds" onclick="switchTab('seeds')">💎 黄金种子浏览器</button>
+    <button class="tab" data-tab="anomalies" onclick="switchTab('anomalies')">⚠️ 质检清洗与噪声</button>
+  </nav>
+
+  <!-- TAB 1: OVERVIEW -->
+  <section id="tab-overview">
+    <div class="grid-kpi" id="kpiGrid"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>🚀 250 并发全量扫描 4 阶段实时进度</h2>
+        <span class="note" id="liveTelemetry"></span>
+      </div>
+      <div class="phase-list" id="phaseList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>📈 CTB 分布对比（一键切换查看数据源）</h2>
+        <div class="seg" id="overviewSrcSeg">
+          <button class="active" onclick="setOverviewSrc('tasks')">存量题库 (Phase 0 · 2,047)</button>
+          <button onclick="setOverviewSrc('sessions')">实时 Session (Phase 1–3 已扫)</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h3 style="margin:0 0 10px;font-size:14px;">CTB 6 大题型（主归类 vs 可衍生扩展）</h3>
+          <div id="chartTypes"></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 10px;font-size:14px;">CTB 9 类 Metric（现状分布 vs 可升级改造潜力）</h3>
+          <div id="chartMetrics"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>🧩 6 类元问题命中分布</h2><span class="note">独特→情景依赖核心驱动</span></div>
+        <div id="chartMeta"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>🌐 领域分布 Top 12 & 难度 / 复原度</h2><span class="note" id="diffSummary"></span></div>
+        <div id="chartDomains"></div>
+      </div>
+    </div>
+
+    <div class="card" id="poolCard">
+      <div class="card-head"><h2>📦 存量题库子池明细（v13 Ready / 484 待审 / 原题）</h2><span class="note">直接定位可优先升级的母题池</span></div>
+      <div class="table-wrap" id="poolTable"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: MATRIX -->
+  <section id="tab-matrix" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2>🔥 CTB 6 题型 × 9 Metric 交互热力矩阵</h2>
+        <div class="seg" id="matrixModeSeg">
+          <button class="active" onclick="setMatrixMode('tasks_cur')">存量题库 · 现状</button>
+          <button onclick="setMatrixMode('tasks_upg')">存量题库 · 可升级潜力</button>
+          <button onclick="setMatrixMode('sessions_cur')">实时 Session · 现状</button>
+          <button onclick="setMatrixMode('sessions_upg')">实时 Session · 可升级潜力</button>
+        </div>
+      </div>
+      <p class="note" style="margin-top:-6px;margin-bottom:12px;">💡 点击任意非零单元格，可直接下钻跳转到「💎 黄金种子浏览器」查看该象限的高难种子与造题思路！</p>
+      <div class="table-wrap" id="heatmapWrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SEEDS -->
+  <section id="tab-seeds" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2>💎 CTB 高潜黄金种子浏览器（难度 ≥ 4 且复原度 ≥ 3）</h2>
+        <span class="note" id="seedCountNote"></span>
+      </div>
+      <div class="filters">
+        <select id="fSrc" onchange="applySeedFilter()">
+          <option value="all">全部来源（存量 + Session）</option>
+          <option value="task">仅存量题库 (Phase 0)</option>
+          <option value="session">仅真实 Session (Phase 1–3)</option>
+        </select>
+        <select id="fPool" onchange="applySeedFilter()">
+          <option value="all">全部子池</option>
+          <option value="v13_ready">v13_ready (328)</option>
+          <option value="v13_qwen_double_gpt_pending">484 待 GPT 审</option>
+          <option value="original_or_early">原题/早期题</option>
+          <option value="v13_built">其他 v13 built</option>
+          <option value="phase1_clean_multi">Phase 1 多轮核心</option>
+          <option value="phase2_clean_single">Phase 2 单轮干净</option>
+          <option value="phase3_rest">Phase 3 其余</option>
+        </select>
+        <select id="fType" onchange="applySeedFilter()"></select>
+        <select id="fMetric" onchange="applySeedFilter()"></select>
+        <select id="fMeta" onchange="applySeedFilter()"></select>
+        <select id="fDiff" onchange="applySeedFilter()">
+          <option value="all">难度 ≥ 4</option>
+          <option value="5">仅顶级难度 = 5</option>
+        </select>
+        <input id="fQuery" placeholder="搜关键词：压测 / 反常识 / sql / 并发 / slug..." oninput="applySeedFilter()" />
+        <button class="btn btn-primary" style="padding:8px 12px;" onclick="resetSeedFilters()">重置</button>
+      </div>
+      <div id="seedList"></div>
+      <div class="pager">
+        <button id="prevBtn" onclick="movePage(-1)">← 上一页</button>
+        <span id="pageInfo"></span>
+        <button id="nextBtn" onclick="movePage(1)">下一页 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: ANOMALIES -->
+  <section id="tab-anomalies" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>🧹 存量题库噪声与异常分布</h2><span class="note">Phase 0 顺手质检结果</span></div>
+        <div id="noiseTasks"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>🧹 真实 Session 噪声分布（实时）</h2><span class="note">含 abench 合成语料 / cron / 交接单识别</span></div>
+        <div id="noiseSessions"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>⚠️ 存量题库揪出的异常任务清单</h2><span class="note">建议直接复核或清理</span></div>
+      <div class="table-wrap" id="anomalyTable"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+let DATA = null;
+let OVERVIEW_SRC = 'tasks';
+let MATRIX_MODE = 'tasks_cur';
+let FILTERED_SEEDS = [];
+let PAGE = 1;
+const PAGE_SIZE = 25;
+
+const TYPE_MAP = {};
+const METRIC_MAP = {};
+const META_MAP = {};
+
+function fmt(n) { return Number(n || 0).toLocaleString('zh-CN'); }
+function pct(n, d) { return d > 0 ? ((100 * n / d).toFixed(1) + '%') : '0.0%'; }
+function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function hexToBytes(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return bytes;
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function loadWithKey(keyHex) {
+  const resp = await fetch('./data/payload.enc.json?t=' + Date.now());
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  const enc = await resp.json();
+  const ck = await crypto.subtle.importKey('raw', hexToBytes(keyHex), { name: 'AES-GCM' }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(enc.iv) }, ck, b64ToBytes(enc.ct));
+  DATA = JSON.parse(new TextDecoder().decode(pt));
+  for (const t of DATA.schema.types) TYPE_MAP[t.key] = t.zh;
+  for (const m of DATA.schema.metrics) METRIC_MAP[m.key] = m.zh;
+  for (const p of DATA.schema.meta_problems) META_MAP[p.key] = p.zh;
+  document.getElementById('lockView').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  initUI();
+}
+
+async function boot() {
+  const m = (location.hash || '').match(/k=([0-9a-fA-F]{64})/);
+  if (!m) {
+    document.getElementById('lockView').classList.remove('hidden');
+    return;
+  }
+  try {
+    await loadWithKey(m[1]);
+  } catch (e) {
+    document.getElementById('lockView').classList.remove('hidden');
+    document.getElementById('lockErr').textContent = '解密失败：' + e.message;
+  }
+}
+
+async function unlockManual() {
+  const k = document.getElementById('keyInput').value.trim();
+  try {
+    location.hash = 'k=' + k;
+    await loadWithKey(k);
+  } catch (e) {
+    document.getElementById('lockErr').textContent = '密钥无效或解密失败：' + e.message;
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ['overview', 'matrix', 'seeds', 'anomalies'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+  });
+}
+
+function initUI() {
+  const m = DATA.meta, l = DATA.live;
+  document.getElementById('liveBadgeText').textContent = m.all_done
+    ? '✅ 全量扫描已完成'
+    : `⚡ 250并发扫描中 (${l.in_flight}/${l.allowed_conc} · ${fmt(l.rpm_60s)} req/min)`;
+  document.getElementById('heroSub').textContent =
+    `快照时间：${m.generated_cst} ｜ 已完成 ${fmt(m.total_done)} / ${fmt(m.total_target)} (${m.total_pct}%)` +
+    (m.eta_all_hours ? ` ｜ 当前速率全量预计剩余 ${m.eta_all_hours} 小时` : '');
+
+  renderKPIs();
+  renderPhases();
+  renderOverviewCharts();
+  renderPoolTable();
+  renderHeatmap();
+  initSeedFilters();
+  applySeedFilter();
+  renderAnomalies();
+}
+
+function renderKPIs() {
+  const m = DATA.meta, l = DATA.live, tk = DATA.tasks, ss = DATA.sessions;
+  const kpis = [
+    { cls: 'accent', label: '全量总进度 (题库 + 15.4万 Session)', val: `${fmt(m.total_done)}`, hint: `总目标 ${fmt(m.total_target)} (${m.total_pct}%) · 剩余 ${m.eta_all_hours ?? '-'}h` },
+    { cls: 'emerald', label: '实时吞吐 (Kimi-K3.1-Pro)', val: `${fmt(l.rpm_60s)} /min`, hint: `并发 ${l.in_flight}/${l.allowed_conc} · 单条 ${l.avg_latency_s}s · 错误 ${l.err_count}` },
+    { cls: '', label: '存量题库高潜黄金种子 (Phase 0)', val: `${fmt(tk.golden_total)}`, hint: `有效题 ${fmt(tk.real)} / ${fmt(tk.total)} · 异常 ${fmt(tk.noise_count)} 道` },
+    { cls: 'amber', label: '真实 Session 已扫 / 黄金种子', val: `${fmt(ss.real)} / ${fmt(ss.golden_total)}`, hint: `已扫 ${fmt(ss.total)} 条 · 真实有效率 ${pct(ss.real, ss.ok)}` },
+    { cls: 'emerald', label: '可升级「程序化压测」高潜种子', val: `${fmt(tk.upg_metric.sim_stress + ss.upg_metric.sim_stress)}`, hint: `存量 ${fmt(tk.upg_metric.sim_stress)} + Session ${fmt(ss.upg_metric.sim_stress)}` },
+    { cls: 'accent', label: '可升级「数值型 Metric」潜力', val: `${fmt((tk.upg_metric.relative_baseline + tk.upg_metric.continuous_bounded + tk.upg_metric.continuous_open) + (ss.upg_metric.relative_baseline + ss.upg_metric.continuous_bounded + ss.upg_metric.continuous_open))}`, hint: `相对基准 / 有界 / 开放连续分汇总` },
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+    <div class="kpi ${k.cls}">
+      <div class="label">${esc(k.label)}</div>
+      <div class="val">${esc(k.val)}</div>
+      <div class="hint">${esc(k.hint)}</div>
+    </div>`).join('');
+}
+
+function renderPhases() {
+  const l = DATA.live;
+  document.getElementById('liveTelemetry').textContent =
+    `当前阶段: ${l.current_phase || '完成'} ｜ wincc在途: ${l.wincc_in_flight} ｜ 429: ${l.http_429} ｜ 5xx: ${l.http_5xx} ｜ 输出速率: ${fmt(Math.round(l.chars_per_sec))} chars/s`;
+  const pillLabel = { done: '✅ 已完成', running: '⚡ 扫描中', partial: '进行中', queued: '⏳ 排队中' };
+  document.getElementById('phaseList').innerHTML = DATA.phases.map(p => `
+    <div class="phase-box">
+      <div class="phase-top">
+        <span>${esc(p.label)}</span>
+        <span class="pill ${p.state}">${pillLabel[p.state] || p.state}</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fg ${p.state === 'done' ? 'done' : ''}" style="width:${Math.max(p.done>0?2:0, p.pct)}%"></div></div>
+      <div class="phase-meta"><span>${fmt(p.done)} / ${fmt(p.target)}</span><span>${p.pct}%</span></div>
+    </div>`).join('');
+}
+
+function setOverviewSrc(src) {
+  OVERVIEW_SRC = src;
+  document.querySelectorAll('#overviewSrcSeg button').forEach((b, i) => b.classList.toggle('active', (i===0 && src==='tasks') || (i===1 && src==='sessions')));
+  renderOverviewCharts();
+}
+
+function renderOverviewCharts() {
+  const ds = DATA[OVERVIEW_SRC];
+  const real = ds.real || 1;
+  // 1. Types (primary + expandable)
+  const maxT = Math.max(1, ...DATA.schema.types.map(t => Math.max(ds.ptype[t.key]||0, ds.exp_type[t.key]||0)));
+  document.getElementById('chartTypes').innerHTML = DATA.schema.types.map(t => {
+    const p = ds.ptype[t.key] || 0, e = ds.exp_type[t.key] || 0;
+    return `
+      <div class="hbar-row" title="${esc(t.desc)}">
+        <div class="hbar-label">${esc(t.zh)}</div>
+        <div>
+          <div class="hbar-track" style="height:11px;margin-bottom:3px;"><div class="hbar-fill" style="width:${(100*p/maxT).toFixed(1)}%;background:#4f46e5"></div></div>
+          <div class="hbar-track" style="height:9px;"><div class="hbar-fill" style="width:${(100*e/maxT).toFixed(1)}%;background:#10b981"></div></div>
+        </div>
+        <div class="hbar-num">主 <strong>${fmt(p)}</strong> (${pct(p,real)})<br/>衍 <span style="color:#059669;font-weight:700">${fmt(e)}</span></div>
+      </div>`;
+  }).join('') + `<div class="note" style="margin-top:6px;">🟦 蓝色=主归类 ｜ 🟩 绿色=可衍生改造为该题型的素材数</div>`;
+
+  // 2. Metrics (current vs upgradeable)
+  const maxM = Math.max(1, ...DATA.schema.metrics.map(m => Math.max(ds.cur_metric[m.key]||0, ds.upg_metric[m.key]||0)));
+  document.getElementById('chartMetrics').innerHTML = DATA.schema.metrics.map(m => {
+    const c = ds.cur_metric[m.key] || 0, u = ds.upg_metric[m.key] || 0;
+    return `
+      <div class="hbar-row">
+        <div class="hbar-label">${esc(m.zh)}</div>
+        <div>
+          <div class="hbar-track" style="height:11px;margin-bottom:3px;"><div class="hbar-fill" style="width:${(100*c/maxM).toFixed(1)}%;background:#64748b"></div></div>
+          <div class="hbar-track" style="height:9px;"><div class="hbar-fill" style="width:${(100*u/maxM).toFixed(1)}%;background:#f59e0b"></div></div>
+        </div>
+        <div class="hbar-num">现 <strong>${fmt(c)}</strong> (${pct(c,real)})<br/>升 <span style="color:#d97706;font-weight:700">${fmt(u)}</span></div>
+      </div>`;
+  }).join('') + `<div class="note" style="margin-top:6px;">⬜ 灰色=当前自然 Metric ｜ 🟧 橙色=可升级高区分度 Metric 潜力</div>`;
+
+  // 3. Meta problems
+  const maxMP = Math.max(1, ...DATA.schema.meta_problems.map(x => ds.meta_problems[x.key]||0));
+  document.getElementById('chartMeta').innerHTML = DATA.schema.meta_problems.map(x => {
+    const v = ds.meta_problems[x.key] || 0;
+    return `
+      <div class="hbar-row">
+        <div class="hbar-label">${esc(x.zh)} (${x.key})</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${(100*v/maxMP).toFixed(1)}%;background:linear-gradient(90deg,#ec4899,#8b5cf6)"></div></div>
+        <div class="hbar-num"><strong>${fmt(v)}</strong> (${pct(v,real)})</div>
+      </div>`;
+  }).join('');
+
+  // 4. Domains + diff/recon
+  const d45 = (ds.diff_dist['4']||0) + (ds.diff_dist['5']||0);
+  const r35 = (ds.recon_dist['3']||0) + (ds.recon_dist['4']||0) + (ds.recon_dist['5']||0);
+  document.getElementById('diffSummary').textContent = `难度≥4: ${fmt(d45)} (${pct(d45,real)}) ｜ 复原度≥3: ${fmt(r35)} (${pct(r35,real)})`;
+  const doms = ds.domains || [];
+  const maxD = Math.max(1, ...doms.map(x => x[1]));
+  document.getElementById('chartDomains').innerHTML = doms.map(([k, v]) => `
+    <div class="hbar-row">
+      <div class="hbar-label">${esc(k)}</div>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${(100*v/maxD).toFixed(1)}%;background:#0891b2"></div></div>
+      <div class="hbar-num"><strong>${fmt(v)}</strong> (${pct(v,real)})</div>
+    </div>`).join('');
+}
+
+function renderPoolTable() {
+  const pb = DATA.tasks.pool_breakdown || {};
+  const names = {
+    v13_ready: 'v13_ready（已双审就绪）',
+    v13_qwen_double_gpt_pending: '484 待 GPT 审（千问已过）',
+    v13_built: '其他 v13 built',
+    original_or_early: '原 200 / 早期题',
+  };
+  const rows = Object.keys(names).filter(k => pb[k]).map(k => {
+    const x = pb[k];
+    return `<tr>
+      <td><strong>${names[k]}</strong></td>
+      <td>${fmt(x.count)}</td>
+      <td>${fmt(x.diff45)} (${pct(x.diff45, x.count)})</td>
+      <td>${fmt(x.golden)} (${pct(x.golden, x.count)})</td>
+      <td>${fmt(x.upg_exploratory)}</td>
+      <td style="color:#d97706;font-weight:700">${fmt(x.upg_stress)}</td>
+      <td style="color:#4f46e5;font-weight:700">${fmt(x.upg_numeric)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('poolTable').innerHTML = `
+    <table class="simple">
+      <thead><tr><th>子池</th><th>有效题数</th><th>难度 ≥ 4</th><th>高潜黄金种子</th><th>可升探索型单测</th><th>可升程序化压测</th><th>可升数值型 Metric</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function setMatrixMode(mode) {
+  MATRIX_MODE = mode;
+  const order = ['tasks_cur', 'tasks_upg', 'sessions_cur', 'sessions_upg'];
+  document.querySelectorAll('#matrixModeSeg button').forEach((b, i) => b.classList.toggle('active', order[i] === mode));
+  renderHeatmap();
+}
+
+function renderHeatmap() {
+  const isTasks = MATRIX_MODE.startsWith('tasks');
+  const isUpg = MATRIX_MODE.endsWith('upg');
+  const ds = isTasks ? DATA.tasks : DATA.sessions;
+  const mat = isUpg ? ds.matrix_upg : ds.matrix_cur;
+  let maxVal = 1;
+  for (const t of DATA.schema.types) {
+    for (const m of DATA.schema.metrics) {
+      maxVal = Math.max(maxVal, (mat[t.key] && mat[t.key][m.key]) || 0);
+    }
+  }
+  const header = `<tr><th class="row-h">CTB 题型 \\ Metric</th>${DATA.schema.metrics.map(m => `<th>${esc(m.zh)}<br/><span style="font-weight:500;font-size:10px;opacity:.75">${esc(m.group)}</span></th>`).join('')}</tr>`;
+  const body = DATA.schema.types.map(t => {
+    const cells = DATA.schema.metrics.map(m => {
+      const v = (mat[t.key] && mat[t.key][m.key]) || 0;
+      const ratio = Math.pow(v / maxVal, 0.55);
+      const bg = isUpg
+        ? `rgba(245, 158, 11, ${(0.08 + 0.78 * ratio).toFixed(2)})`
+        : `rgba(79, 70, 229, ${(0.08 + 0.78 * ratio).toFixed(2)})`;
+      const fg = ratio > 0.55 ? '#fff' : '#0f172a';
+      if (v === 0) return `<td class="cell zero">0</td>`;
+      return `<td class="cell" style="background:${bg};color:${fg}" onclick="drillMatrix('${isTasks?'task':'session'}','${t.key}','${m.key}',${isUpg})" title="点击下钻查看种子">${fmt(v)}</td>`;
+    }).join('');
+    return `<tr><th class="row-h">${esc(t.zh)}</th>${cells}</tr>`;
+  }).join('');
+  document.getElementById('heatmapWrap').innerHTML = `<table class="heat"><thead>${header}</thead><tbody>${body}</tbody></table>`;
+}
+
+function drillMatrix(src, typeKey, metricKey, isUpg) {
+  document.getElementById('fSrc').value = src;
+  document.getElementById('fPool').value = 'all';
+  document.getElementById('fType').value = typeKey;
+  document.getElementById('fMetric').value = (isUpg ? 'upg:' : 'cur:') + metricKey;
+  document.getElementById('fMeta').value = 'all';
+  document.getElementById('fDiff').value = 'all';
+  document.getElementById('fQuery').value = '';
+  switchTab('seeds');
+  applySeedFilter();
+}
+
+function initSeedFilters() {
+  document.getElementById('fType').innerHTML = `<option value="all">全部 CTB 题型</option>` +
+    DATA.schema.types.map(t => `<option value="${t.key}">${esc(t.zh)}</option>`).join('');
+  document.getElementById('fMetric').innerHTML = `<option value="all">全部 Metric</option>` +
+    `<optgroup label="按可升级目标 Metric 筛">` +
+    DATA.schema.metrics.map(m => `<option value="upg:${m.key}">可升级 → ${esc(m.zh)}</option>`).join('') +
+    `</optgroup><optgroup label="按当前自然 Metric 筛">` +
+    DATA.schema.metrics.map(m => `<option value="cur:${m.key}">现状 = ${esc(m.zh)}</option>`).join('') +
+    `</optgroup>`;
+  document.getElementById('fMeta').innerHTML = `<option value="all">全部元问题</option>` +
+    DATA.schema.meta_problems.map(p => `<option value="${p.key}">${esc(p.zh)} (${p.key})</option>`).join('');
+}
+
+function resetSeedFilters() {
+  ['fSrc','fPool','fType','fMetric','fMeta','fDiff'].forEach(id => document.getElementById(id).value = 'all');
+  document.getElementById('fQuery').value = '';
+  applySeedFilter();
+}
+
+function applySeedFilter() {
+  const src = document.getElementById('fSrc').value;
+  const pool = document.getElementById('fPool').value;
+  const fType = document.getElementById('fType').value;
+  const fMetric = document.getElementById('fMetric').value;
+  const fMeta = document.getElementById('fMeta').value;
+  const fDiff = document.getElementById('fDiff').value;
+  const q = document.getElementById('fQuery').value.trim().toLowerCase();
+
+  const all = [...DATA.tasks.seeds, ...DATA.sessions.seeds];
+  FILTERED_SEEDS = all.filter(s => {
+    if (src !== 'all' && s.src !== src) return false;
+    if (pool !== 'all' && s.pool !== pool) return false;
+    if (fType !== 'all' && s.pt !== fType && !(s.et || []).includes(fType)) return false;
+    if (fMetric !== 'all') {
+      const [mode, mk] = fMetric.split(':');
+      if (mode === 'upg' && !(s.um || []).includes(mk)) return false;
+      if (mode === 'cur' && s.cm !== mk) return false;
+    }
+    if (fMeta !== 'all' && !(s.mp || []).includes(fMeta)) return false;
+    if (fDiff === '5' && s.diff < 5) return false;
+    if (q) {
+      const hay = `${s.id} ${s.domain} ${s.lang} ${s.l1} ${s.ws} ${s.idea}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  PAGE = 1;
+  renderSeeds();
+}
+
+function movePage(delta) {
+  const maxP = Math.max(1, Math.ceil(FILTERED_SEEDS.length / PAGE_SIZE));
+  PAGE = Math.max(1, Math.min(maxP, PAGE + delta));
+  renderSeeds();
+}
+
+function renderSeeds() {
+  const total = FILTERED_SEEDS.length;
+  const maxP = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  document.getElementById('seedCountNote').textContent = `当前筛选命中 ${fmt(total)} 条精选高潜种子（页 ${PAGE}/${maxP}）`;
+  document.getElementById('pageInfo').textContent = `第 ${PAGE} / ${maxP} 页 · 共 ${fmt(total)} 条`;
+  document.getElementById('prevBtn').disabled = PAGE <= 1;
+  document.getElementById('nextBtn').disabled = PAGE >= maxP;
+
+  const slice = FILTERED_SEEDS.slice((PAGE - 1) * PAGE_SIZE, PAGE * PAGE_SIZE);
+  if (!slice.length) {
+    document.getElementById('seedList').innerHTML = `<div style="padding:28px;text-align:center;color:var(--muted);">暂无匹配的种子，可放宽筛选条件重试。</div>`;
+    return;
+  }
+  document.getElementById('seedList').innerHTML = slice.map(s => `
+    <div class="seed-card">
+      <div class="seed-top">
+        <span class="seed-id">${s.src === 'task' ? '📘' : '💬'} ${esc(s.id)}</span>
+        <span style="font-size:12px;color:var(--muted);font-weight:600;">
+          难度 <strong style="color:#e11d48">${s.diff}/5</strong> ｜ 复原度 <strong style="color:#059669">${s.recon}/5</strong>
+          ${s.turns ? `｜ 轮次 ${s.turns} / 纠错 ${s.corr}` : ''}
+          ｜ ${esc(s.domain)} · ${esc(s.lang)}
+        </span>
+      </div>
+      <div class="tags">
+        <span class="tag src">${esc(s.pool)}</span>
+        <span class="tag type">主: ${esc(TYPE_MAP[s.pt] || s.pt)}</span>
+        ${(s.et||[]).map(x => `<span class="tag exp">衍: ${esc(TYPE_MAP[x] || x)}</span>`).join('')}
+        <span class="tag met">现: ${esc(METRIC_MAP[s.cm] || s.cm)}</span>
+        ${(s.um||[]).map(x => `<span class="tag met" style="background:#ffedd5;color:#9a3412">升: ${esc(METRIC_MAP[x] || x)}</span>`).join('')}
+        ${(s.mp||[]).map(x => `<span class="tag mp">${esc(META_MAP[x] || x)}</span>`).join('')}
+      </div>
+      <div class="seed-line"><strong>⚡ 强弱模型分水岭：</strong>${esc(s.ws)}</div>
+      <div class="seed-line"><strong>🎯 最佳 CTB 改造思路：</strong>${esc(s.idea)}</div>
+    </div>`).join('');
+}
+
+function renderAnomalies() {
+  function noiseBars(dist, totalOk) {
+    const entries = Object.entries(dist || {});
+    const maxV = Math.max(1, ...entries.map(x => x[1]));
+    return entries.map(([k, v]) => `
+      <div class="hbar-row">
+        <div class="hbar-label">${esc(k)}</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${(100*v/maxV).toFixed(1)}%;background:${k==='none'?'#10b981':'#f43f5e'}"></div></div>
+        <div class="hbar-num"><strong>${fmt(v)}</strong> (${pct(v, totalOk)})</div>
+      </div>`).join('');
+  }
+  document.getElementById('noiseTasks').innerHTML = noiseBars(DATA.tasks.noise_dist, DATA.tasks.ok);
+  document.getElementById('noiseSessions').innerHTML = noiseBars(DATA.sessions.noise_dist, DATA.sessions.ok);
+
+  const rows = (DATA.tasks.anomalies || []).map(a => `
+    <tr>
+      <td style="font-family:monospace;font-weight:600">${esc(a.id)}</td>
+      <td>${esc(a.pool)}</td>
+      <td><span class="tag mp">${esc(a.noise_type)}</span></td>
+      <td>${esc(a.domain)}</td>
+      <td style="color:var(--muted)">${esc(a.note)}</td>
+    </tr>`).join('');
+  document.getElementById('anomalyTable').innerHTML = `
+    <table class="simple">
+      <thead><tr><th>任务 Slug</th><th>子池</th><th>异常类型</th><th>领域</th><th>扫描说明</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5">无异常</td></tr>'}</tbody>
+    </table>`;
+}
+
+boot();
+</script>
+</body>
+</html>
