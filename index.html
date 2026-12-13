@@ -336,6 +336,7 @@ table.clean tr:hover td { background: #fafbfa; }
         <span class="status-chip"><span class="dot"></span><span id="liveBadgeText">运行就绪</span></span>
         <nav class="nav-pills">
           <button class="active" data-tab="overview" onclick="switchTab('overview')">控制台总览</button>
+          <button data-tab="batch2" onclick="switchTab('batch2')">IB 2.0 Batch 2 (50题)</button>
           <button data-tab="pilot20" onclick="switchTab('pilot20')">IB 2.0 样板20</button>
           <button data-tab="seeds" onclick="switchTab('seeds')">双层筛种看例子</button>
           <button data-tab="pipeline" onclick="switchTab('pipeline')">自动化管线</button>
@@ -406,6 +407,22 @@ table.clean tr:hover td { background: #fafbfa; }
         </div>
         <div class="table-wrap" id="poolTable"></div>
       </div>
+    </section>
+
+    <!-- TAB 1.1: INTERNALBENCH 2.0 x CTB BATCH 2 (50 HARDENED TASKS) -->
+    <section id="tab-batch2" class="hidden">
+      <div class="summary-strip" id="batch2SummaryStrip"></div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-h">
+          <div>
+            <h2>InternalBench 2.0 × CTB Batch 2（50 道高难标定 Linux 题）逐题验收面板</h2>
+            <div class="sub">gpt-6.3-astra（codex-cli 0.177.3）构建 · 反扁平多文件仓库 · 真 Headless Chromium + 离线 Rust + 16384/SSE Judge · 严格 2/2 Kimi + qwen4-max 盲审 · CodeSense 97192 全量实测与 Kimi 32k 轨迹诊题</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap" id="batch2TrackPills"></div>
+        </div>
+        <div class="table-wrap" id="batch2TableWrap"></div>
+      </div>
+      <div id="batch2DetailCards" style="display:grid;grid-template-columns:1fr;gap:12px"></div>
     </section>
 
     <!-- TAB 1.2: INTERNALBENCH 2.0 x CTB PILOT 20 SHOWCASE -->
@@ -678,7 +695,7 @@ async function unlockManual() {
 
 function switchTab(name) {
   document.querySelectorAll('.nav-pills button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  ['overview', 'pilot20', 'pipeline', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+  ['overview', 'batch2', 'pilot20', 'pipeline', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
 }
 
 function copyCmd(btn, text) {
@@ -851,6 +868,7 @@ function initUI() {
 
   renderSummaryStrip();
   renderConsoleGrid();
+  renderBatch2();
   renderPilot20();
   renderPipeline();
   renderOverviewCharts();
@@ -1330,42 +1348,57 @@ function renderAnomalies() {
 }
 
 let PILOT_TRACK_FILTER = 'all';
+let BATCH2_TRACK_FILTER = 'all';
 
 function setPilotTrack(tr) {
   PILOT_TRACK_FILTER = tr;
   renderPilot20();
 }
 
-function renderPilot20() {
-  const p = DATA.pilot20;
+function setBatch2Track(tr) {
+  BATCH2_TRACK_FILTER = tr;
+  renderBatch2();
+}
+
+function renderIB2Showcase(p, filterVal, setFnName, ids) {
   if (!p || !p.available) return;
   const tasks = p.tasks || [];
   const gapStr = (p.astra_mean != null && p.qwen_mean != null)
     ? `${((p.astra_mean - p.qwen_mean) * 100 >= 0 ? '+' : '') + ((p.astra_mean - p.qwen_mean) * 100).toFixed(1)}pp`
     : '测算中';
+  const sepCount = tasks.filter(t => {
+    const a = t.avg_by_provider?.['gpt-6-astra'], q = t.avg_by_provider?.['qwen4'];
+    const arr = [...(t.rewards_by_provider?.['gpt-6-astra'] || []), ...(t.rewards_by_provider?.['qwen4'] || [])];
+    return (a != null && q != null && Math.abs(a - q) >= 0.01) || arr.some(v => Math.abs(Number(v) - 1.0) >= 0.01);
+  }).length;
   const kpis = [
     { v: `${p.approved} / ${p.total}`, k: '双盲审通过入库', s: `UCI 四态通过 ${p.uci_passed}/${p.total}` },
-    { v: `${p.rollout_done} / ${p.total}`, k: '97192 Rollout 已回拉', s: `强弱分差 ${gapStr}` },
+    { v: `${p.rollout_done} / ${p.total}`, k: '97192 Rollout 已回拉', s: `强弱分差 ${gapStr} · 有区分 ${sepCount} 题` },
     { v: p.astra_mean != null ? p.astra_mean.toFixed(3) : '—', k: 'gpt-6-astra 均分', s: '97192 AP 连续分均值' },
     { v: p.qwen_mean != null ? p.qwen_mean.toFixed(3) : '—', k: 'qwen4-max 均分', s: '97192 AP 连续分均值' },
     { v: `${p.diag_healthy}`, k: '轨迹诊题 HEALTHY', s: `待修 NEEDS_TASK_FIX: ${p.diag_needs_fix}` },
     { v: '5 赛道', k: '多 Metric 并行覆盖', s: '探索 / 压测 / 数值 / LLM / Agent Judge' },
   ];
-  document.getElementById('pilotSummaryStrip').innerHTML = kpis.map(x => `
+  document.getElementById(ids.summary).innerHTML = kpis.map(x => `
     <div class="stat-item"><div class="v tnum">${esc(x.v)}</div><div class="k">${esc(x.k)}</div><div class="s">${esc(x.s)}</div></div>`).join('');
 
   const tracks = [
     ['all', `全部 (${tasks.length})`],
+    ['separated', `强弱区分题 (${sepCount})`],
     ['A_exploratory_artifact', '赛道 A · 探索+Artifact'],
     ['B_stress_exploratory', '赛道 B · 探索+压测'],
     ['C_numeric_baseline', '赛道 C · 数值相对基线'],
     ['D_ut_plus_llm_judge', '赛道 D · UT+LLM Judge'],
     ['E_ut_plus_agent_judge', '赛道 E · UT+Agent Judge'],
   ];
-  document.getElementById('pilotTrackPills').innerHTML = tracks.map(([k, lbl]) => `
-    <button class="fpill ${PILOT_TRACK_FILTER===k?'active':''}" onclick="setPilotTrack('${k}')">${esc(lbl)}</button>`).join('');
+  document.getElementById(ids.pills).innerHTML = tracks.map(([k, lbl]) => `
+    <button class="fpill ${filterVal===k?'active':''}" onclick="${setFnName}('${k}')">${esc(lbl)}</button>`).join('');
 
-  const shown = PILOT_TRACK_FILTER === 'all' ? tasks : tasks.filter(t => t.track === PILOT_TRACK_FILTER);
+  const shown = filterVal === 'all' ? tasks : (filterVal === 'separated' ? tasks.filter(t => {
+    const a = t.avg_by_provider?.['gpt-6-astra'], q = t.avg_by_provider?.['qwen4'];
+    const arr = [...(t.rewards_by_provider?.['gpt-6-astra'] || []), ...(t.rewards_by_provider?.['qwen4'] || [])];
+    return (a != null && q != null && Math.abs(a - q) >= 0.01) || arr.some(v => Math.abs(Number(v) - 1.0) >= 0.01);
+  }) : tasks.filter(t => t.track === filterVal));
   const fmtF = v => (v == null ? '—' : Number(v).toFixed(2));
   const fmtRoles = r => r && Object.keys(r).length
     ? `N:${fmtF(r.nop)} / O:${fmtF(r.oracle)} / A:${fmtF(r.alt1)} / W:${fmtF(r.wrong1)} / C:${fmtF(r.cheat1)}`
@@ -1394,7 +1427,7 @@ function renderPilot20() {
       </tr>`;
   }).join('');
 
-  document.getElementById('pilotTableWrap').innerHTML = `
+  document.getElementById(ids.table).innerHTML = `
     <table class="clean">
       <thead>
         <tr>
@@ -1411,7 +1444,7 @@ function renderPilot20() {
       <tbody>${trs}</tbody>
     </table>`;
 
-  document.getElementById('pilotDetailCards').innerHTML = shown.map(t => {
+  document.getElementById(ids.cards).innerHTML = shown.map(t => {
     const rubHtml = (t.rubric || []).map(r => `<span class="chip">${esc(r.id)}${r.weight!=null?' ('+r.weight+')':''}: ${esc(r.desc)}</span>`).join(' ');
     const diagHtml = t.diagnosis ? `
       <div style="margin-top:8px;padding:8px 10px;background:var(--surface-2);border-radius:8px;font-size:12px">
@@ -1430,6 +1463,18 @@ function renderPilot20() {
         ${t.instr_preview ? `<pre style="margin-top:8px;white-space:pre-wrap;font-size:11.5px;background:#fafbfa;padding:10px;border-radius:8px;border:1px solid var(--line-2);max-height:260px;overflow:auto">${esc(t.instr_preview)}</pre>` : ''}
       </details>`;
   }).join('');
+}
+
+function renderPilot20() {
+  renderIB2Showcase(DATA.pilot20, PILOT_TRACK_FILTER, 'setPilotTrack', {
+    summary: 'pilotSummaryStrip', pills: 'pilotTrackPills', table: 'pilotTableWrap', cards: 'pilotDetailCards'
+  });
+}
+
+function renderBatch2() {
+  renderIB2Showcase(DATA.batch2, BATCH2_TRACK_FILTER, 'setBatch2Track', {
+    summary: 'batch2SummaryStrip', pills: 'batch2TrackPills', table: 'batch2TableWrap', cards: 'batch2DetailCards'
+  });
 }
 
 boot();
