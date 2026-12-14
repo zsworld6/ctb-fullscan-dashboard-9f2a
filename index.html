@@ -336,6 +336,7 @@ table.clean tr:hover td { background: #fafbfa; }
         <span class="status-chip"><span class="dot"></span><span id="liveBadgeText">运行就绪</span></span>
         <nav class="nav-pills">
           <button class="active" data-tab="overview" onclick="switchTab('overview')">控制台总览</button>
+          <button data-tab="batch3" onclick="switchTab('batch3')">IB 2.0 Batch 3 (179题)</button>
           <button data-tab="batch2" onclick="switchTab('batch2')">IB 2.0 Batch 2 (50题)</button>
           <button data-tab="pilot20" onclick="switchTab('pilot20')">IB 2.0 样板20</button>
           <button data-tab="seeds" onclick="switchTab('seeds')">双层筛种看例子</button>
@@ -407,6 +408,22 @@ table.clean tr:hover td { background: #fafbfa; }
         </div>
         <div class="table-wrap" id="poolTable"></div>
       </div>
+    </section>
+
+    <!-- TAB 1.0: INTERNALBENCH 2.0 x CTB BATCH 3 (179 STREAMING PRODUCTION TASKS) -->
+    <section id="tab-batch3" class="hidden">
+      <div class="summary-strip" id="batch3SummaryStrip"></div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-h">
+          <div>
+            <h2>InternalBench 2.0 × CTB Batch 3（179 道 S 级 Linux 流式量产题）逐题验收面板</h2>
+            <div class="sub">Antigravity Subagents + gpt-6.3-astra（theobald）双引擎并行构建 · --harden-skill off 纯 IB 提速 · 真实 UCI 四态 + 严格 2/2 阿里云 MaaS（Kimi-K3.1-Pro + Qwen4-Max）跨家族盲审 · CodeSense 97192 双 broker 131 槽位全量回拉与诊题</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap" id="batch3TrackPills"></div>
+        </div>
+        <div class="table-wrap" id="batch3TableWrap"></div>
+      </div>
+      <div id="batch3DetailCards" style="display:grid;grid-template-columns:1fr;gap:12px"></div>
     </section>
 
     <!-- TAB 1.1: INTERNALBENCH 2.0 x CTB BATCH 2 (50 HARDENED TASKS) -->
@@ -695,7 +712,7 @@ async function unlockManual() {
 
 function switchTab(name) {
   document.querySelectorAll('.nav-pills button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  ['overview', 'batch2', 'pilot20', 'pipeline', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+  ['overview', 'batch3', 'batch2', 'pilot20', 'pipeline', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
 }
 
 function copyCmd(btn, text) {
@@ -868,6 +885,7 @@ function initUI() {
 
   renderSummaryStrip();
   renderConsoleGrid();
+  renderBatch3();
   renderBatch2();
   renderPilot20();
   renderPipeline();
@@ -1349,6 +1367,7 @@ function renderAnomalies() {
 
 let PILOT_TRACK_FILTER = 'all';
 let BATCH2_TRACK_FILTER = 'all';
+let BATCH3_TRACK_FILTER = 'all';
 
 function setPilotTrack(tr) {
   PILOT_TRACK_FILTER = tr;
@@ -1358,6 +1377,11 @@ function setPilotTrack(tr) {
 function setBatch2Track(tr) {
   BATCH2_TRACK_FILTER = tr;
   renderBatch2();
+}
+
+function setBatch3Track(tr) {
+  BATCH3_TRACK_FILTER = tr;
+  renderBatch3();
 }
 
 function renderIB2Showcase(p, filterVal, setFnName, ids) {
@@ -1474,6 +1498,12 @@ function renderPilot20() {
 function renderBatch2() {
   renderIB2Showcase(DATA.batch2, BATCH2_TRACK_FILTER, 'setBatch2Track', {
     summary: 'batch2SummaryStrip', pills: 'batch2TrackPills', table: 'batch2TableWrap', cards: 'batch2DetailCards'
+  });
+}
+
+function renderBatch3() {
+  renderIB2Showcase(DATA.batch3, BATCH3_TRACK_FILTER, 'setBatch3Track', {
+    summary: 'batch3SummaryStrip', pills: 'batch3TrackPills', table: 'batch3TableWrap', cards: 'batch3DetailCards'
   });
 }
 
