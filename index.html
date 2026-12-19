@@ -336,7 +336,8 @@ table.clean tr:hover td { background: #fafbfa; }
         <span class="status-chip"><span class="dot"></span><span id="liveBadgeText">运行就绪</span></span>
         <nav class="nav-pills">
           <button class="active" data-tab="overview" onclick="switchTab('overview')">控制台总览</button>
-          <button data-tab="batch3" onclick="switchTab('batch3')">IB 2.0 Batch 3 (179题)</button>
+          <button data-tab="batch4" onclick="switchTab('batch4')">IB 2.0 Batch 4 (200题)</button>
+          <button data-tab="batch3" onclick="switchTab('batch3')">IB 2.0 Batch 3 (176题)</button>
           <button data-tab="batch2" onclick="switchTab('batch2')">IB 2.0 Batch 2 (50题)</button>
           <button data-tab="pilot20" onclick="switchTab('pilot20')">IB 2.0 样板20</button>
           <button data-tab="seeds" onclick="switchTab('seeds')">双层筛种看例子</button>
@@ -410,7 +411,23 @@ table.clean tr:hover td { background: #fafbfa; }
       </div>
     </section>
 
-    <!-- TAB 1.0: INTERNALBENCH 2.0 x CTB BATCH 3 (179 STREAMING PRODUCTION TASKS) -->
+    <!-- TAB 0.9: INTERNALBENCH 2.0 x CTB BATCH 4 (200 WEEKEND PITFALL-HARDENED TASKS) -->
+    <section id="tab-batch4" class="hidden">
+      <div class="summary-strip" id="batch4SummaryStrip"></div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-h">
+          <div>
+            <h2>InternalBench 2.0 × CTB Batch 4（200 道周末 Pitfall 加固量产题）逐题验收面板</h2>
+            <div class="sub">Antigravity Pro Subagents 12 路并行构建 · --harden-skill pitfall 全量开启 · 真实 UCI 四态 + 严格 2/2 阿里云 MaaS（Kimi-K3.1-Pro + Qwen4-Max）跨家族盲审 · CodeSense 97192 双 broker 96 路并发全量回拉与 Kimi 32k 诊题</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap" id="batch4TrackPills"></div>
+        </div>
+        <div class="table-wrap" id="batch4TableWrap"></div>
+      </div>
+      <div id="batch4DetailCards" style="display:grid;grid-template-columns:1fr;gap:12px"></div>
+    </section>
+
+    <!-- TAB 1.0: INTERNALBENCH 2.0 x CTB BATCH 3 (176 STREAMING PRODUCTION TASKS) -->
     <section id="tab-batch3" class="hidden">
       <div class="summary-strip" id="batch3SummaryStrip"></div>
       <div class="panel" style="margin-bottom:14px">
@@ -712,7 +729,7 @@ async function unlockManual() {
 
 function switchTab(name) {
   document.querySelectorAll('.nav-pills button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  ['overview', 'batch3', 'batch2', 'pilot20', 'pipeline', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+  ['overview', 'batch4', 'batch3', 'batch2', 'pilot20', 'pipeline', 'matrix', 'seeds', 'anomalies'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
 }
 
 function copyCmd(btn, text) {
@@ -885,6 +902,7 @@ function initUI() {
 
   renderSummaryStrip();
   renderConsoleGrid();
+  renderBatch4();
   renderBatch3();
   renderBatch2();
   renderPilot20();
@@ -1368,6 +1386,7 @@ function renderAnomalies() {
 let PILOT_TRACK_FILTER = 'all';
 let BATCH2_TRACK_FILTER = 'all';
 let BATCH3_TRACK_FILTER = 'all';
+let BATCH4_TRACK_FILTER = 'all';
 
 function setPilotTrack(tr) {
   PILOT_TRACK_FILTER = tr;
@@ -1382,6 +1401,11 @@ function setBatch2Track(tr) {
 function setBatch3Track(tr) {
   BATCH3_TRACK_FILTER = tr;
   renderBatch3();
+}
+
+function setBatch4Track(tr) {
+  BATCH4_TRACK_FILTER = tr;
+  renderBatch4();
 }
 
 function renderIB2Showcase(p, filterVal, setFnName, ids) {
@@ -1504,6 +1528,12 @@ function renderBatch2() {
 function renderBatch3() {
   renderIB2Showcase(DATA.batch3, BATCH3_TRACK_FILTER, 'setBatch3Track', {
     summary: 'batch3SummaryStrip', pills: 'batch3TrackPills', table: 'batch3TableWrap', cards: 'batch3DetailCards'
+  });
+}
+
+function renderBatch4() {
+  renderIB2Showcase(DATA.batch4, BATCH4_TRACK_FILTER, 'setBatch4Track', {
+    summary: 'batch4SummaryStrip', pills: 'batch4TrackPills', table: 'batch4TableWrap', cards: 'batch4DetailCards'
   });
 }
 
