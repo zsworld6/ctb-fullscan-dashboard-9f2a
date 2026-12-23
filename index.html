@@ -354,6 +354,9 @@ table.clean tr:hover td { background: #fafbfa; }
   <main class="wrap">
     <!-- TAB 1: CONSOLE OVERVIEW -->
     <section id="tab-overview">
+      <!-- InternalBench 2.0 5-Wave Executive Presentation Panel -->
+      <div class="panel" id="ib2ExecPanel" style="margin-bottom:14px;"></div>
+
       <div class="summary-strip" id="summaryStrip"></div>
 
       <!-- Signature 4-column Junjie-style phase monitor grid -->
@@ -917,6 +920,7 @@ function initUI() {
     `Kimi-K3.1-Pro 320 卡全量扫描 · 快照 ${m.generated_cst}` +
     (m.eta_all_hours ? ` · 预计剩余 ${m.eta_all_hours}h` : '');
 
+  renderIB2Exec();
   renderSummaryStrip();
   renderConsoleGrid();
   renderBatch5();
@@ -931,6 +935,94 @@ function initUI() {
   initSeedFilters();
   applySeedFilter();
   renderAnomalies();
+}
+
+function renderIB2Exec() {
+  const ex = DATA.ib2_exec;
+  const el = document.getElementById('ib2ExecPanel');
+  if (!ex || !el) return;
+  const t = ex.total;
+  const fp = ex.fingerprint || {};
+  const f4 = v => v === null || v === undefined ? '—' : Number(v).toFixed(4);
+  const fpct = v => v === null || v === undefined ? '—' : Number(v).toFixed(1) + '%';
+  const fdiff = v => {
+    if (v === null || v === undefined) return '—';
+    const s = (v >= 0 ? '+' : '') + Number(v).toFixed(4);
+    const cls = v > 0.005 ? 'sage' : (v < -0.005 ? 'amber' : '');
+    return `<span class="chip ${cls} tnum">${s}</span>`;
+  };
+  const kpis = [
+    { v: `${t.built} 题`, k: 'IB 2.0 标准化题包累计', s: `Pilot 20 + B2 50 + B3 176 + B4 200 + B5 50` },
+    { v: `${t.healthy}/${t.eval}`, k: '已评测题 100% HEALTHY', s: `NEEDS_TASK_FIX: ${t.needs_fix} · 待评储备: ${t.built - t.eval} 题` },
+    { v: `${t.paired_n} 题`, k: '严格干净成对基准 (exc=None)', s: `覆盖率 ${pct(t.paired_n, t.eval)} · 非饱和 ${t.non_sat} 题 (${t.non_sat_pct}%)` },
+    { v: `${f4(t.gpt_mean)} vs ${f4(t.qwen_mean)}`, k: 'GPT-6-Astra vs Qwen4-Max', s: `差值 Q-G = ${t.diff_qg >= 0 ? '+' : ''}${f4(t.diff_qg)} · 胜/平/负 ${t.g_win}/${t.tie}/${t.q_win}` },
+    { v: `${fpct(t.gpt_p99)} vs ${fpct(t.qwen_p99)}`, k: '≥0.99 满分率对比', s: `Batch 4 压至 63.8% vs 60.5% · frontend ~50%` },
+    { v: `99.997% / 99.65%`, k: 'lmfpd 84 模型库真身验真', s: `97192 qwen4=qwen4-max · gpt=gpt-6-astra` },
+  ];
+  const waveTable = `
+    <table class="clean">
+      <thead><tr>
+        <th style="text-align:left">波次（点击直达逐题明细）</th><th>已建</th><th>HEALTHY</th><th>待修</th>
+        <th>净配对 n</th><th>GPT 均分 (≥0.99)</th><th>Qwen 均分 (≥0.99)</th><th>Δ(Q-G)</th><th>胜/平/负 (G/T/Q)</th>
+      </tr></thead>
+      <tbody>
+        ${ex.waves.map(w => `<tr>
+          <td style="text-align:left"><a class="foot-link" onclick="switchTab('${esc(w.tab)}')"><strong>${esc(w.label)}</strong> →</a></td>
+          <td class="tnum">${w.built}</td>
+          <td class="tnum"><span class="chip sage">${w.healthy}/${w.eval}</span></td>
+          <td class="tnum">${w.needs_fix}</td>
+          <td class="tnum"><strong>${w.paired_n}</strong></td>
+          <td class="tnum">${f4(w.gpt_mean)} <span style="color:var(--muted)">(${fpct(w.gpt_p99)})</span></td>
+          <td class="tnum">${f4(w.qwen_mean)} <span style="color:var(--muted)">(${fpct(w.qwen_p99)})</span></td>
+          <td>${fdiff(w.diff_qg)}</td>
+          <td class="tnum">${w.g_win} / ${w.tie} / ${w.q_win}</td>
+        </tr>`).join('')}
+        <tr style="background:#f4f8f6;font-weight:700">
+          <td style="text-align:left">${esc(t.label)}</td>
+          <td class="tnum">${t.built}</td>
+          <td class="tnum"><span class="chip sage">${t.healthy}/${t.eval} (100%)</span></td>
+          <td class="tnum">${t.needs_fix}</td>
+          <td class="tnum">${t.paired_n}</td>
+          <td class="tnum">${f4(t.gpt_mean)} (${fpct(t.gpt_p99)})</td>
+          <td class="tnum">${f4(t.qwen_mean)} (${fpct(t.qwen_p99)})</td>
+          <td>${fdiff(t.diff_qg)}</td>
+          <td class="tnum">${t.g_win} / ${t.tie} / ${t.q_win}</td>
+        </tr>
+      </tbody>
+    </table>`;
+  const miniTable = (rows, colTitle) => `
+    <table class="clean">
+      <thead><tr><th style="text-align:left">${colTitle}</th><th>建/净</th><th>GPT (≥0.99)</th><th>Qwen (≥0.99)</th><th>Δ(Q-G)</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td style="text-align:left"><code style="font-size:11.5px">${esc(r.label)}</code></td>
+        <td class="tnum">${r.built}/${r.paired_n}</td>
+        <td class="tnum">${f4(r.gpt_mean)} <span style="color:var(--muted)">(${fpct(r.gpt_p99)})</span></td>
+        <td class="tnum">${f4(r.qwen_mean)} <span style="color:var(--muted)">(${fpct(r.qwen_p99)})</span></td>
+        <td>${fdiff(r.diff_qg)}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  el.innerHTML = `
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">InternalBench 2.0 五波成果汇报总览（496 题 · 472/472 100% HEALTHY · 422 严格净配对）</h2>
+        <div class="panel-sub">${esc(ex.repair10_note || '')} ｜ 指纹验真：${esc(fp.qwen4_97192 || '')} · ${esc(fp.gpt_97192 || '')}</div>
+      </div>
+      <span class="badge done">NEEDS_TASK_FIX = 0</span>
+    </div>
+    <div class="summary-strip" style="margin-bottom:14px;">
+      ${kpis.map(x => `<div class="stat-item"><div class="v tnum" style="font-size:18px;">${esc(x.v)}</div><div class="k">${esc(x.k)}</div><div class="s tnum">${esc(x.s)}</div></div>`).join('')}
+    </div>
+    <div class="table-wrap" style="margin-bottom:14px;">${waveTable}</div>
+    <div class="grid-2">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">按 A–E 评测轨道对比（严格净配对 · 0 未知归类）</div>
+        <div class="table-wrap">${miniTable(ex.tracks, '评测轨道 (Track)')}</div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">按核心工程领域 Top 10 对比（frontend 最抗饱和）</div>
+        <div class="table-wrap">${miniTable(ex.domains, '工程领域 (Domain)')}</div>
+      </div>
+    </div>`;
 }
 
 function renderSummaryStrip() {
