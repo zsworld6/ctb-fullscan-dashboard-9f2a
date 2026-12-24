@@ -956,7 +956,7 @@ function renderIB2Exec() {
     { v: `${t.healthy}/${t.eval}`, k: '已评测题 100% HEALTHY', s: `NEEDS_TASK_FIX: ${t.needs_fix} · 待评储备: ${t.built - t.eval} 题` },
     { v: `${t.paired_n} 题`, k: '严格干净成对基准 (exc=None)', s: `覆盖率 ${pct(t.paired_n, t.eval)} · 非饱和 ${t.non_sat} 题 (${t.non_sat_pct}%)` },
     { v: `${f4(t.gpt_mean)} vs ${f4(t.qwen_mean)}`, k: 'GPT-6-Astra vs Qwen4-Max', s: `差值 Q-G = ${t.diff_qg >= 0 ? '+' : ''}${f4(t.diff_qg)} · 胜/平/负 ${t.g_win}/${t.tie}/${t.q_win}` },
-    { v: `${fpct(t.gpt_p99)} vs ${fpct(t.qwen_p99)}`, k: '≥0.99 满分率对比', s: `Batch 4 压至 63.8% vs 60.5% · frontend ~50%` },
+    { v: `${fpct(t.gpt_p99)} vs ${fpct(t.qwen_p99)}`, k: '≥0.99 满分率对比', s: `Batch 4 压至 61.0% vs 57.9% · frontend 46.5%` },
     { v: `99.997% / 99.65%`, k: 'lmfpd 84 模型库真身验真', s: `97192 qwen4=qwen4-max · gpt=gpt-6-astra` },
   ];
   const waveTable = `
@@ -1004,10 +1004,10 @@ function renderIB2Exec() {
   el.innerHTML = `
     <div class="panel-head">
       <div>
-        <h2 class="panel-title">InternalBench 2.0 五波成果汇报总览（496 题 · 472/472 100% HEALTHY · 422 严格净配对）</h2>
+        <h2 class="panel-title">InternalBench 2.0 五波成果汇报总览（${t.built} 题全评 · ${t.healthy}/${t.eval} HEALTHY · ${t.paired_n} 严格净配对）</h2>
         <div class="panel-sub">${esc(ex.repair10_note || '')} ｜ 指纹验真：${esc(fp.qwen4_97192 || '')} · ${esc(fp.gpt_97192 || '')}</div>
       </div>
-      <span class="badge done">NEEDS_TASK_FIX = 0</span>
+      <span class="badge done">${t.needs_fix === 0 ? 'NEEDS_TASK_FIX = 0' : 'HEALTHY ' + t.healthy + '/' + t.eval}</span>
     </div>
     <div class="summary-strip" style="margin-bottom:14px;">
       ${kpis.map(x => `<div class="stat-item"><div class="v tnum" style="font-size:18px;">${esc(x.v)}</div><div class="k">${esc(x.k)}</div><div class="s tnum">${esc(x.s)}</div></div>`).join('')}
